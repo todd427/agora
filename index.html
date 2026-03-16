@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="parchment">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agora — Multi-Persona Debate Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    /* ══════════════════════════════════════════
+       THEME DEFINITIONS
+    ══════════════════════════════════════════ */
+
+    [data-theme="parchment"] {
+      --bg: #F5EDD8; --surface: #EDE3C8; --surface-2: #E4D8B8;
+      --border: #C8B890; --border-light: #B8A870;
+      --accent: #4A6080; --accent-hover: #3A5070; --accent-text: #FFFFFF;
+      --gold: #7A5520; --gold-dim: #9A7040;
+      --text: #2A1E0A; --text-muted: #6A5035; --text-dim: #A8906A;
+      --shadow: rgba(80,50,10,0.12);
+    }
+    [data-theme="ivory"] {
+      --bg: #FAFAF7; --surface: #F2F1EC; --surface-2: #E8E6DF;
+      --border: #D0CCBF; --border-light: #B8B4A5;
+      --accent: #4A6080; --accent-hover: #3A5070; --accent-text: #FFFFFF;
+      --gold: #8B6520; --gold-dim: #A07830;
+      --text: #1A1810; --text-muted: #5A5245; --text-dim: #9A9285;
+      --shadow: rgba(30,28,20,0.08);
+    }
+    [data-theme="slate"] {
+      --bg: #2E3340; --surface: #363C4A; --surface-2: #3E4555;
+      --border: #4A5265; --border-light: #5A6275;
+      --accent: #6A90B8; --accent-hover: #7AA0C8; --accent-text: #FFFFFF;
+      --gold: #D4A84A; --gold-dim: #A07828;
+      --text: #D8E0E8; --text-muted: #8A9AAA; --text-dim: #4A5565;
+      --shadow: rgba(0,0,0,0.25);
+    }
+    [data-theme="obsidian"] {
+      --bg: #141210; --surface: #1E1A14; --surface-2: #262018;
+      --border: #3A3020; --border-light: #4A4030;
+      --accent: #4A6080; --accent-hover: #5A7090; --accent-text: #D8E8F8;
+      --gold: #C4A35A; --gold-dim: #7A6535;
+      --text: #E2CFA8; --text-muted: #8A7A60; --text-dim: #4A4030;
+      --shadow: rgba(0,0,0,0.4);
+    }
+    [data-theme="midnight"] {
+      --bg: #0D1117; --surface: #161B22; --surface-2: #1C2230;
+      --border: #283040; --border-light: #354260;
+      --accent: #58A6FF; --accent-hover: #79BBFF; --accent-text: #0D1117;
+      --gold: #E3B341; --gold-dim: #886620;
+      --text: #C9D1D9; --text-muted: #6E7680; --text-dim: #2E3540;
+      --shadow: rgba(0,0,0,0.5);
+    }
+
+    /* ══════════════════════════════════════════
+       BASE
+    ══════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: 'Crimson Pro', Georgia, serif; font-size: 18px;
+      line-height: 1.65; overflow-x: hidden; transition: background 0.25s, color 0.25s;
+    }
+
+    .view { display: none; min-height: 100vh; flex-direction: column; }
+    .view.active { display: flex; }
+
+    /* HEADER */
+    .agora-header {
+      text-align: center; padding: 0.75rem 1rem 0.6rem;
+      border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    .agora-logotype {
+      font-family: 'Cinzel', serif; font-size: 2rem; font-weight: 700;
+      letter-spacing: 0.3em; color: var(--gold); display: block;
+    }
+    .agora-sub { font-size: 0.78rem; font-style: italic; color: var(--text-muted); letter-spacing: 0.07em; }
+
+    /* THEME BAR */
+    .theme-bar { display: flex; align-items: center; justify-content: center; gap: 0.35rem; margin-top: 0.35rem; }
+    .theme-label { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: var(--text-dim); letter-spacing: 0.12em; text-transform: uppercase; margin-right: 0.2rem; }
+    .theme-swatch { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.15s, border-color 0.15s; position: relative; }
+    .theme-swatch:hover { transform: scale(1.18); }
+    .theme-swatch.active { border-color: var(--accent); }
+    .theme-swatch[data-t="parchment"] { background: #F5EDD8; border: 2px solid #C8B890; }
+    .theme-swatch[data-t="ivory"]     { background: #FAFAF7; border: 2px solid #D0CCBF; }
+    .theme-swatch[data-t="slate"]     { background: #2E3340; }
+    .theme-swatch[data-t="obsidian"]  { background: #141210; }
+    .theme-swatch[data-t="midnight"]  { background: #0D1117; }
+    .theme-swatch::after {
+      content: attr(title); position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%);
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+      padding: 0.18rem 0.5rem; border-radius: 3px; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 10;
+    }
+    .theme-swatch:hover::after { opacity: 1; }
+
+    /* RULE */
+    .rule { display: flex; align-items: center; gap: 0.75rem; margin: 0.65rem 0; color: var(--gold-dim); }
+    .rule::before, .rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); }
+    .rule span { font-size: 0.6rem; }
+
+    /* SETUP — viewport-fit two-column layout */
+    #view-setup { background: var(--bg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .setup-body {
+      flex: 1; width: 100%; max-width: 1280px; margin: 0 auto;
+      padding: 0.9rem 1.25rem 0; min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto minmax(0,1fr) auto;
+      grid-template-areas:
+        "gpu  gpu"
+        "left right"
+        "foot foot";
+      gap: 0 1.5rem;
+      align-items: start;
+    }
+    #gpu-warning { grid-area: gpu; margin-bottom: 0.5rem; }
+    .setup-col-left  { grid-area: left;  display: flex; flex-direction: column; gap: 0; min-height: 0; max-height: 100%; overflow-y: auto; padding-right: 0.5rem; padding-bottom: 0.75rem; align-self: stretch; }
+    .setup-col-right { grid-area: right; display: flex; flex-direction: column; gap: 0; min-height: 0; max-height: 100%; overflow-y: auto; padding-left: 0.5rem;  padding-bottom: 0.75rem; align-self: stretch; }
+    .setup-footer { grid-area: foot; border-top: 1px solid var(--border); padding: 0.7rem 0; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; background: var(--bg); }
+    /* Scrollbars for columns */
+    .setup-col-left::-webkit-scrollbar, .setup-col-right::-webkit-scrollbar { width: 4px; }
+
+    .section-title {
+      font-family: 'Cinzel', serif; font-size: 0.63rem; font-weight: 600;
+      letter-spacing: 0.22em; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 0.55rem;
+    }
+    .setup-section { margin-bottom: 1rem; }
+
+    /* MODEL */
+    .model-status {
+      display: flex; align-items: center; gap: 0.65rem; padding: 0.55rem 0.85rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.73rem; color: var(--text-muted); margin-bottom: 0.45rem;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; transition: background 0.3s; }
+    .status-dot.loading { background: var(--gold); animation: pulse 1s ease-in-out infinite; }
+    .status-dot.ready { background: #5A9A6A; }
+    .status-dot.error { background: #9A4A4A; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .model-controls { display: flex; gap: 0.55rem; align-items: center; }
+
+    select {
+      flex: 1; background: var(--surface); border: 1px solid var(--border-light); color: var(--text);
+      font-family: 'Crimson Pro', serif; font-size: 1rem;
+      padding: 0.5rem 0.7rem; border-radius: 4px; cursor: pointer; appearance: none;
+    }
+    select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+
+    .progress-wrap { display: none; margin-top: 0.4rem; }
+    .progress-wrap.visible { display: block; }
+    .progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; width: 0%; }
+    .progress-label { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--text-muted); margin-top: 0.22rem; }
+
+    /* QUESTION */
+    textarea {
+      width: 100%; background: var(--surface); border: 1px solid var(--border-light); color: var(--text);
+      font-family: 'Crimson Pro', serif; font-size: 1.08rem; font-style: italic;
+      padding: 0.75rem 0.9rem; border-radius: 4px; resize: vertical; min-height: 68px; line-height: 1.5;
+    }
+    textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    textarea::placeholder { color: var(--text-dim); font-style: italic; }
+
+    .preset-list { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.45rem; }
+    .preset-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+      font-family: 'Crimson Pro', serif; font-size: 0.75rem; font-style: italic;
+      padding: 0.2rem 0.6rem; border-radius: 2px; cursor: pointer; transition: all 0.15s;
+    }
+    .preset-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+    /* PERSONA ACCORDION */
+    .persona-selection-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.45rem; }
+    .selection-count { font-size: 0.84rem; color: var(--text-muted); }
+    .selection-count span { color: var(--gold); font-weight: 600; }
+    .btn-expand-all {
+      background: none; border: 1px solid var(--border); color: var(--text-muted);
+      font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.1em;
+      padding: 0.18rem 0.55rem; border-radius: 3px; cursor: pointer; transition: all 0.15s; text-transform: uppercase;
+    }
+    .btn-expand-all:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+    .selected-personas-bar { display: none; flex-wrap: wrap; gap: 0.3rem; padding: 0.45rem 0; border-top: 1px solid var(--border); margin-top: 0.4rem; }
+    .selected-personas-bar.visible { display: flex; }
+    .selected-chip-preview {
+      display: inline-flex; align-items: center; gap: 0.22rem;
+      padding: 0.16rem 0.55rem 0.16rem 0.4rem; border-radius: 12px;
+      font-size: 0.77rem; font-weight: 600; color: var(--text); background: var(--surface);
+      border: 1.5px solid var(--persona-color);
+    }
+
+    .persona-collections { display: flex; flex-direction: column; gap: 0.28rem; }
+    .collection-row { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    .collection-header { display: flex; align-items: center; gap: 0.45rem; padding: 0.38rem 0.7rem; cursor: pointer; user-select: none; transition: background 0.12s; }
+    .collection-header:hover { background: var(--surface-2); }
+    .collection-name { font-family: 'Cinzel', serif; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.16em; color: var(--gold-dim); text-transform: uppercase; flex: 1; }
+    .collection-count { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: var(--text-dim); }
+    .collection-chevron { font-size: 0.65rem; color: var(--text-dim); transition: transform 0.2s; }
+    .collection-row.open .collection-chevron { transform: rotate(90deg); }
+
+    .collection-chips { display: none; flex-wrap: wrap; gap: 0.28rem; padding: 0.38rem 0.7rem 0.55rem; border-top: 1px solid var(--border); }
+    .collection-row.open .collection-chips { display: flex; }
+
+    .persona-chip {
+      display: inline-flex; align-items: center; gap: 0.28rem;
+      padding: 0.25rem 0.62rem; border-radius: 20px; border: 1.5px solid var(--border);
+      background: var(--bg); cursor: pointer; font-family: 'Crimson Pro', serif;
+      font-size: 0.8rem; color: var(--text-muted); transition: all 0.15s; user-select: none;
+    }
+    .persona-chip:hover { border-color: var(--persona-color); color: var(--text); }
+    .persona-chip.selected { border-color: var(--persona-color); background: var(--surface-2); color: var(--text); font-weight: 600; }
+    .persona-chip.maxed:not(.selected) { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+    .chip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    /* MODE */
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.42rem; }
+    .mode-card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0.7rem 0.8rem; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .mode-card:hover { border-color: var(--border-light); background: var(--surface-2); }
+    .mode-card.selected { border-color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
+    .mode-name { font-family: 'Cinzel', serif; font-size: 0.78rem; font-weight: 600; color: var(--text); display: block; }
+    .mode-desc { font-size: 0.72rem; color: var(--text-muted); display: block; margin-top: 0.18rem; }
+
+    .mode-options { margin-top: 0.45rem; padding: 0.6rem 0.85rem; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; display: none; }
+    .mode-options.visible { display: block; }
+    .option-row { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.4rem; }
+    .option-row:last-child { margin-bottom: 0; }
+    .option-label { font-size: 0.86rem; color: var(--text-muted); min-width: 110px; }
+    input[type="number"] { background: var(--surface-2); border: 1px solid var(--border-light); color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; padding: 0.32rem 0.5rem; border-radius: 3px; width: 72px; }
+
+    /* OPTIONS GRID */
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    .option-card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0.7rem 0.85rem; }
+    .option-card-title { font-family: 'Cinzel', serif; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.15em; color: var(--gold-dim); text-transform: uppercase; display: block; margin-bottom: 0.45rem; }
+
+    /* TOGGLE */
+    .toggle-row { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.35rem; }
+    .toggle-row:last-child { margin-bottom: 0; }
+    .toggle-label { font-size: 0.86rem; color: var(--text-muted); flex: 1; }
+    .toggle { position: relative; width: 34px; height: 19px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track { position: absolute; inset: 0; background: var(--border-light); border-radius: 19px; cursor: pointer; transition: background 0.2s; }
+    .toggle input:checked + .toggle-track { background: var(--accent); }
+    .toggle-track::before { content: ''; position: absolute; height: 13px; width: 13px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 0.2s; }
+    .toggle input:checked + .toggle-track::before { transform: translateX(15px); }
+
+    /* RANGE */
+    .range-row { display: flex; align-items: center; gap: 0.55rem; margin-top: 0.42rem; }
+    input[type="range"] { flex: 1; height: 4px; -webkit-appearance: none; background: var(--border); border-radius: 2px; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+    .range-value { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: var(--gold); min-width: 60px; text-align: right; }
+
+    /* VOICE */
+    .voice-assign-wrap { margin-top: 0.45rem; }
+    .voice-assign-row { display: flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; flex-wrap: nowrap; overflow: hidden; }
+    .voice-assign-row:last-child { border-bottom: none; }
+    .voice-persona-name { width: 72px; min-width: 72px; font-weight: 600; font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .voice-select { flex: 1; padding: 0.18rem 0.28rem; font-size: 0.7rem; min-width: 0; width: 0; background: var(--surface); border: 1px solid var(--border-light); color: var(--text); border-radius: 3px; overflow: hidden; text-overflow: ellipsis; }
+    .voice-test-btn { background: none; border: 1px solid var(--border); color: var(--text-muted); font-size: 0.65rem; padding: 0.13rem 0.38rem; border-radius: 3px; cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; width: 44px; text-align: center; }
+    .voice-test-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .voice-notice { font-size: 0.76rem; color: var(--text-muted); font-style: italic; }
+    .voice-collapsed { display: none; }
+    .voice-collapsed.visible { display: block; }
+
+    /* BUTTONS */
+    .btn-primary { background: var(--accent); border: none; color: var(--accent-text); font-family: 'Cinzel', serif; font-size: 0.86rem; font-weight: 600; letter-spacing: 0.13em; padding: 0.75rem 2rem; border-radius: 4px; cursor: pointer; transition: background 0.15s; text-transform: uppercase; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-secondary { background: transparent; border: 1px solid var(--border-light); color: var(--text-muted); font-family: 'Cinzel', serif; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; padding: 0.55rem 1.2rem; border-radius: 4px; cursor: pointer; transition: all 0.15s; text-transform: uppercase; }
+    .btn-secondary:hover { border-color: var(--gold-dim); color: var(--gold); }
+    .btn-secondary:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+
+    .begin-row { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; flex-wrap: wrap; }
+    .begin-warning { font-size: 0.82rem; color: #9A6A3A; font-style: italic; }
+    .error-banner { display: none; background: rgba(139,48,48,0.1); border: 1px solid #8B5050; border-radius: 4px; padding: 0.5rem 0.85rem; font-size: 0.82rem; color: #C47070; margin-bottom: 0.4rem; }
+    .error-banner.visible { display: block; }
+    .gpu-warning { display: none; background: rgba(130,100,20,0.1); border: 1px solid var(--gold-dim); border-radius: 4px; padding: 0.65rem 0.85rem; font-size: 0.83rem; color: var(--gold); margin-bottom: 0.85rem; }
+    .gpu-warning.visible { display: block; }
+
+    /* DEBATE VIEW */
+    #view-debate { background: var(--bg); }
+    .debate-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.65rem 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+    .debate-wordmark { font-family: 'Cinzel', serif; font-size: 1.2rem; font-weight: 700; letter-spacing: 0.25em; color: var(--gold); flex-shrink: 0; }
+    .debate-info { display: flex; flex-direction: column; gap: 0.08rem; flex: 1; min-width: 0; }
+    .debate-question { font-style: italic; font-size: 0.9rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .debate-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.63rem; color: var(--text-muted); }
+    .debate-actions { display: flex; gap: 0.38rem; flex-wrap: wrap; flex-shrink: 0; }
+
+    .debate-body { flex: 1; display: flex; flex-direction: column; max-width: 880px; width: 100%; margin: 0 auto; padding: 1.2rem 1.2rem 0; min-height: 0; }
+    .transcript-scroll { flex: 1; overflow-y: auto; padding-bottom: 1.2rem; }
+
+    /* TURNS */
+    .turn { margin-bottom: 1.3rem; animation: fadeUp 0.22s ease-out; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+    .turn-header { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.28rem; }
+    .turn-name { font-family: 'Cinzel', serif; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; color: var(--persona-color, var(--accent)); }
+    .turn-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: var(--text-dim); border: 1px solid var(--border); border-radius: 2px; padding: 0 0.28rem; }
+    .turn-speak { background: none; border: 1px solid transparent; color: var(--text-dim); cursor: pointer; font-size: 0.68rem; padding: 0.08rem 0.32rem; border-radius: 3px; opacity: 0.5; transition: all 0.15s; margin-left: auto; white-space: nowrap; }
+    .turn-speak:hover { opacity: 1; border-color: var(--border); }
+    .turn-speak.speaking { opacity: 1; color: var(--accent); border-color: var(--accent); }
+
+    .bubble { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--persona-color, var(--accent)); padding: 0.8rem 0.95rem; border-radius: 0 4px 4px 0; font-size: 1rem; line-height: 1.72; color: var(--text); }
+    .bubble.user-bubble { background: var(--surface-2); border-left-color: var(--border-light); font-style: italic; color: var(--text-muted); }
+
+    /* TYPING */
+    .typing-indicator { display: none; align-items: center; gap: 0.6rem; padding: 0.45rem 0; color: var(--text-muted); font-style: italic; font-size: 0.86rem; }
+    .typing-indicator.visible { display: flex; }
+    .typing-dots { display: flex; gap: 4px; }
+    .typing-dots span { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; animation: dotBounce 1.2s ease-in-out infinite; }
+    .typing-dots span:nth-child(2){animation-delay:0.2s} .typing-dots span:nth-child(3){animation-delay:0.4s}
+    @keyframes dotBounce { 0%,80%,100%{transform:translateY(0);opacity:0.4} 40%{transform:translateY(-5px);opacity:1} }
+
+    .system-msg { text-align: center; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 0.18em; margin: 0.9rem 0; text-transform: uppercase; }
+    .context-warn { text-align: center; color: var(--gold-dim); font-size: 0.74rem; font-style: italic; margin: 0.38rem 0; padding: 0.38rem; border: 1px solid var(--border); border-radius: 3px; }
+
+    /* INTERVENTION */
+    .intervention-area { background: var(--surface); border-top: 1px solid var(--border); padding: 0.7rem 1.2rem; max-width: 880px; width: 100%; margin: 0 auto; }
+    .intervention-label { font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.18em; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 0.32rem; display: block; }
+    .intervention-row { display: flex; gap: 0.42rem; align-items: flex-end; }
+    .intervention-input { flex: 1; background: var(--surface-2); border: 1px solid var(--border-light); color: var(--text); font-family: 'Crimson Pro', serif; font-size: 0.96rem; font-style: italic; padding: 0.5rem 0.75rem; border-radius: 4px; resize: none; min-height: 36px; }
+    .intervention-input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    .intervention-input::placeholder { color: var(--text-dim); }
+    .intervention-input:disabled { opacity: 0.35; }
+
+    /* TRANSCRIPT */
+    #view-transcript { background: var(--bg); }
+    .transcript-body { flex: 1; max-width: 760px; width: 100%; margin: 0 auto; padding: 1.6rem 1.5rem 3.5rem; }
+    .transcript-controls { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 1.2rem; padding-bottom: 1.2rem; border-bottom: 1px solid var(--border); }
+    .transcript-turn { margin-bottom: 1.5rem; }
+    .transcript-persona { font-family: 'Cinzel', serif; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; margin-bottom: 0.22rem; }
+    .transcript-text { font-size: 1rem; line-height: 1.75; color: var(--text); }
+    .transcript-title { font-family: 'Crimson Pro', serif; font-style: italic; font-size: 1.28rem; color: var(--text); margin-bottom: 0.3rem; }
+    .transcript-header-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--text-muted); margin-bottom: 1.6rem; }
+
+    /* RECORD BUTTON */
+    .btn-record {
+      background: transparent; border: 1px solid var(--border-light);
+      color: var(--text-muted); font-family: 'Cinzel', serif;
+      font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em;
+      padding: 0.55rem 1.2rem; border-radius: 4px; cursor: pointer;
+      transition: all 0.2s; text-transform: uppercase;
+      display: inline-flex; align-items: center; gap: 0.45rem;
+    }
+    .btn-record:hover { border-color: #C04040; color: #C04040; }
+    .btn-record.recording { border-color: #C04040; color: #C04040; animation: recordPulse 1.8s ease-in-out infinite; }
+    .btn-record .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .btn-record.recording .rec-dot { animation: dotBlink 1s ease-in-out infinite; }
+    @keyframes recordPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+    @keyframes dotBlink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    /* RECORDING SAVE DIALOG */
+    .record-dialog-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    .record-dialog-overlay.visible { display: flex; }
+    .record-dialog {
+      background: var(--surface); border: 1px solid var(--border-light);
+      border-radius: 6px; padding: 1.5rem 1.75rem; min-width: 360px; max-width: 520px;
+      box-shadow: 0 8px 32px var(--shadow);
+    }
+    .record-dialog-title {
+      font-family: 'Cinzel', serif; font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 0.18em; color: var(--gold-dim); text-transform: uppercase;
+      display: block; margin-bottom: 0.9rem;
+    }
+    .record-dialog-meta {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+      color: var(--text-muted); margin-bottom: 1rem; display: block;
+    }
+    .record-filename-row { display: flex; gap: 0.5rem; align-items: center; }
+    .record-filename-input {
+      flex: 1; background: var(--surface-2); border: 1px solid var(--border-light);
+      color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+      padding: 0.55rem 0.75rem; border-radius: 4px;
+    }
+    .record-filename-input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    .record-ext {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;
+      color: var(--text-muted); flex-shrink: 0;
+    }
+    .record-dialog-actions { display: flex; gap: 0.5rem; margin-top: 1rem; justify-content: flex-end; }
+
+    /* PLAYBACK BAR */
+    .playback-bar {
+      display: none; align-items: center; gap: 0.65rem;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 0.5rem 1.2rem; max-width: 880px; width: 100%; margin: 0 auto;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+    }
+    .playback-bar.visible { display: flex; }
+    .playback-label { color: var(--gold-dim); white-space: nowrap; flex-shrink: 0; }
+    .playback-audio { flex: 1; height: 28px; min-width: 0; accent-color: var(--accent); }
+    .playback-close {
+      background: none; border: none; color: var(--text-dim);
+      cursor: pointer; font-size: 0.9rem; padding: 0 0.2rem; flex-shrink: 0;
+      line-height: 1; transition: color 0.15s;
+    }
+    .playback-close:hover { color: var(--text-muted); }
+
+    ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:var(--bg)} ::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:3px}
+
+    /* SAVED SETUPS */
+    .saved-section { margin-bottom: 1.6rem; }
+    .saved-controls { display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.55rem; }
+    .saved-name-input {
+      flex: 1; min-width: 140px; background: var(--surface); border: 1px solid var(--border-light);
+      color: var(--text); font-family: 'Crimson Pro', serif; font-size: 0.95rem; font-style: italic;
+      padding: 0.48rem 0.75rem; border-radius: 4px;
+    }
+    .saved-name-input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    .saved-name-input::placeholder { color: var(--text-dim); }
+    .saved-list { display: flex; flex-direction: column; gap: 0.28rem; }
+    .saved-item {
+      display: flex; align-items: center; gap: 0.45rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 4px; padding: 0.45rem 0.7rem; transition: border-color 0.15s;
+    }
+    .saved-item:hover { border-color: var(--border-light); }
+    .saved-item-name { font-size: 0.9rem; color: var(--text); flex: 1; font-weight: 600; }
+    .saved-item-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--text-muted); margin-right: 0.25rem; }
+    .saved-empty { font-size: 0.82rem; color: var(--text-dim); font-style: italic; }
+    .btn-save { flex-shrink: 0; }
+
+    @media(max-width:900px){
+      .setup-body {
+        grid-template-columns: 1fr;
+        grid-template-areas: "gpu" "left" "right" "foot";
+        height: auto; overflow: visible;
+      }
+      #view-setup { height: auto; overflow: auto; }
+      .setup-col-left, .setup-col-right { overflow: visible; padding: 0; }
+      .persona-collections { max-height: 40vh; overflow-y: auto; }
+    }
+    @media(max-width:620px){
+      .agora-logotype{font-size:1.75rem} .options-grid{grid-template-columns:1fr}
+      .mode-grid{grid-template-columns:1fr} .debate-question{display:none}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ SETUP VIEW ══ -->
+<div id="view-setup" class="view active">
+  <header class="agora-header">
+    <span class="agora-logotype">AGORA</span>
+    <span class="agora-sub">Multi-Persona Debate Engine &middot; FoxxeLabs Limited</span>
+    <div class="theme-bar">
+      <span class="theme-label">Theme:</span>
+      <div class="theme-swatch active" data-t="parchment" title="Parchment" onclick="setTheme('parchment')"></div>
+      <div class="theme-swatch" data-t="ivory"     title="Ivory"     onclick="setTheme('ivory')"></div>
+      <div class="theme-swatch" data-t="slate"     title="Slate"     onclick="setTheme('slate')"></div>
+      <div class="theme-swatch" data-t="obsidian"  title="Obsidian"  onclick="setTheme('obsidian')"></div>
+      <div class="theme-swatch" data-t="midnight"  title="Midnight"  onclick="setTheme('midnight')"></div>
+    </div>
+  </header>
+
+  <main class="setup-body">
+    <div id="gpu-warning" class="gpu-warning">⚠ WebGPU required. Use Chrome 113+, Edge 113+, or Safari 18+.</div>
+
+    <!-- LEFT COLUMN: Question + Participants -->
+    <div class="setup-col-left">
+
+      <section class="setup-section">
+        <p class="section-title">Pose a Question</p>
+        <textarea id="question-input" placeholder="What question shall the assembly debate?" rows="2"></textarea>
+        <div class="preset-list" id="preset-list"></div>
+      </section>
+
+      <section class="setup-section" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+        <div class="persona-selection-bar">
+          <p class="section-title" style="margin:0">Participants</p>
+          <div style="display:flex;align-items:center;gap:0.55rem;">
+            <span class="selection-count">Selected: <span id="selection-count">0</span> / 4</span>
+            <button class="btn-expand-all" id="btn-expand-all" onclick="toggleAllCollections()">Expand All</button>
+          </div>
+        </div>
+        <div id="error-selection" class="error-banner"></div>
+        <div class="selected-personas-bar" id="selected-preview"></div>
+        <div class="persona-collections" id="persona-collections" style="flex:1;overflow-y:auto;"></div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN: Model + Mode + Options + Saved -->
+    <div class="setup-col-right">
+
+      <section class="setup-section">
+        <p class="section-title">Language Model</p>
+        <div class="model-status"><div id="status-dot" class="status-dot"></div><span id="status-text">No model loaded.</span></div>
+        <div class="progress-wrap" id="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+          <div class="progress-label" id="progress-label"></div>
+        </div>
+        <div class="model-controls" style="margin-top:0.42rem;">
+          <select id="model-select"><option value="">Loading model list…</option></select>
+          <button class="btn-primary" id="btn-load" onclick="loadModel()">Load</button>
+        </div>
+      </section>
+
+      <div class="rule"><span>✦</span></div>
+
+      <section class="setup-section">
+        <p class="section-title">Debate Mode</p>
+        <div class="mode-grid">
+          <div class="mode-card selected" data-mode="open"    onclick="selectMode('open')"><span class="mode-name">Open</span><span class="mode-desc">Free exchange</span></div>
+          <div class="mode-card"          data-mode="formal"  onclick="selectMode('formal')"><span class="mode-name">Formal</span><span class="mode-desc">Fixed rounds</span></div>
+          <div class="mode-card"          data-mode="hotseat" onclick="selectMode('hotseat')"><span class="mode-name">Hot Seat</span><span class="mode-desc">One interrogated</span></div>
+        </div>
+        <div class="mode-options" id="mode-options-formal">
+          <div class="option-row"><span class="option-label">Rounds:</span><input type="number" id="formal-rounds" value="3" min="2" max="8"></div>
+        </div>
+        <div class="mode-options" id="mode-options-hotseat">
+          <div class="option-row"><span class="option-label">Hot Seat:</span><select id="hotseat-select" style="flex:0 0 auto;width:210px;"></select></div>
+        </div>
+      </section>
+
+      <section class="setup-section">
+        <p class="section-title">Options</p>
+        <div class="options-grid">
+          <div class="option-card">
+            <span class="option-card-title">Reply Length</span>
+            <div class="toggle-row">
+              <span class="toggle-label">Limit by sentences</span>
+              <label class="toggle"><input type="checkbox" id="toggle-limit" onchange="onLimitToggle()"><div class="toggle-track"></div></label>
+            </div>
+            <div class="range-row" id="limit-range-row" style="opacity:0.35;pointer-events:none;">
+              <input type="range" id="sentence-count" min="2" max="10" value="4" oninput="onSentenceRange()">
+              <span class="range-value" id="sentence-label">4 sentences</span>
+            </div>
+          </div>
+          <div class="option-card">
+            <span class="option-card-title">Voice &amp; Speech</span>
+            <div class="toggle-row">
+              <span class="toggle-label">Auto-speak each turn</span>
+              <label class="toggle"><input type="checkbox" id="toggle-autospeak"><div class="toggle-track"></div></label>
+            </div>
+            <div class="toggle-row">
+              <span class="toggle-label" style="font-size:0.8rem;color:var(--text-dim);">Assign voices</span>
+              <button class="voice-test-btn" onclick="toggleVoicePanel()" id="btn-voice-panel">Configure ▾</button>
+            </div>
+            <div id="voice-panel" class="voice-collapsed">
+              <div class="voice-assign-wrap" id="voice-assign-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="saved-section" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+        <p class="section-title">Saved Setups</p>
+        <div class="saved-controls">
+          <input class="saved-name-input" id="saved-name-input" type="text" placeholder="Name this setup…" maxlength="60">
+          <button class="btn-secondary btn-save" onclick="saveSetup()">Save</button>
+        </div>
+        <div class="saved-list" id="saved-list" style="overflow-y:auto;flex:1;"></div>
+      </section>
+
+    </div>
+
+    <!-- FOOTER: pinned begin button -->
+    <div class="setup-footer">
+      <button class="btn-primary" id="btn-begin" onclick="beginDebate()" disabled>Open the Debate</button>
+      <span class="begin-warning" id="begin-warning"></span>
+      <button class="btn-record" id="btn-record-setup" onclick="toggleRecord()" title="Start recording before the debate begins — select this tab and tick Share tab audio">
+        <span class="rec-dot"></span><span class="rec-label">Record</span>
+      </button>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══ DEBATE VIEW ══ -->
+<div id="view-debate" class="view">
+  <div class="debate-header">
+    <div class="debate-wordmark">AGORA</div>
+    <div class="debate-info">
+      <div class="debate-question" id="debate-question-display"></div>
+      <div class="debate-meta" id="debate-meta-display"></div>
+    </div>
+    <div class="debate-actions">
+      <button class="btn-secondary" id="btn-pause" onclick="togglePause()">Pause</button>
+      <button class="btn-record" id="btn-record" onclick="toggleRecord()" title="Record tab audio (Chrome: share tab with audio enabled)">
+        <span class="rec-dot"></span><span id="rec-label">Record</span>
+      </button>
+      <button class="btn-secondary" id="btn-end-debate" onclick="endDebate()">End</button>
+      <button class="btn-secondary" id="btn-view-transcript" onclick="viewTranscript()" style="display:none;">Transcript</button>
+      <button class="btn-secondary" onclick="newDebate()">New</button>
+    </div>
+  </div>
+  <div class="debate-body">
+    <div class="transcript-scroll" id="transcript-scroll">
+      <div id="turns-container"></div>
+      <div class="typing-indicator" id="typing-indicator">
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+        <span id="typing-label">Composing…</span>
+      </div>
+    </div>
+  </div>
+  <div class="intervention-area">
+    <span class="intervention-label">Audience Intervention</span>
+    <div class="intervention-row">
+      <textarea class="intervention-input" id="intervention-input" rows="2" placeholder="Pose a follow-up or direct a persona to a specific point…" onkeydown="interventionKeydown(event)"></textarea>
+      <button class="btn-secondary" id="btn-intervene" onclick="submitIntervention()">Send</button>
+    </div>
+  </div>
+  <div class="playback-bar" id="playback-bar">
+    <span class="playback-label">▶ REPLAY</span>
+    <audio class="playback-audio" id="playback-audio" controls></audio>
+    <button class="playback-close" onclick="closePlayback()" title="Close">✕</button>
+  </div>
+</div>
+
+<!-- ══ TRANSCRIPT VIEW ══ -->
+<div id="view-transcript" class="view">
+  <header class="agora-header">
+    <span class="agora-logotype">AGORA</span>
+    <span class="agora-sub">Debate Transcript</span>
+    <div class="theme-bar">
+      <span class="theme-label">Theme:</span>
+      <div class="theme-swatch" data-t="parchment" title="Parchment" onclick="setTheme('parchment')"></div>
+      <div class="theme-swatch" data-t="ivory"    title="Ivory"    onclick="setTheme('ivory')"></div>
+      <div class="theme-swatch" data-t="slate"    title="Slate"    onclick="setTheme('slate')"></div>
+      <div class="theme-swatch" data-t="obsidian" title="Obsidian" onclick="setTheme('obsidian')"></div>
+      <div class="theme-swatch" data-t="midnight" title="Midnight" onclick="setTheme('midnight')"></div>
+    </div>
+  </header>
+  <main class="transcript-body">
+    <div class="transcript-controls">
+      <button class="btn-secondary" onclick="showView('view-debate')">← Return</button>
+      <button class="btn-secondary" onclick="exportPlainText()">Export Text</button>
+      <button class="btn-secondary" id="btn-copy" onclick="copyTranscript()">Copy</button>
+      <button class="btn-secondary" onclick="newDebate()">New Debate</button>
+    </div>
+    <div id="transcript-content"></div>
+  </main>
+</div>
+
+<script type="module">
+// ═══════════════════════════════════════════════════════════
+// AGORA v1.1 — FoxxeLabs Limited · agora.irish
+// Themes · Compact Persona Picker · Reply Length · Multi-Voice
+// ═══════════════════════════════════════════════════════════
+
+import * as webllm from "https://esm.run/@mlc-ai/web-llm@0.2.79";
+
+// Approximate VRAM for common model families (GB)
+const MODEL_SIZES = {
+  'TinyLlama-1.1B': '~0.7 GB', 'SmolLM2-360M': '~0.3 GB', 'SmolLM2-1.7B': '~1 GB',
+  'Llama-3.2-1B': '~1 GB',    'Llama-3.2-3B': '~2 GB',    'Llama-3.1-8B': '~5 GB',
+  'Llama-3.3-70B': '~40 GB',  'Llama-3.1-70B': '~40 GB',
+  'Hermes-3-Llama-3.1-8B': '~5 GB',  'Hermes-2-Pro-Llama-3-8B': '~5 GB',
+  'Hermes-2-Theta-Llama-3-8B': '~5 GB', 'Hermes-2-Pro-Mistral-7B': '~4 GB',
+  'Phi-3.5-mini': '~2.5 GB',  'Phi-3-mini': '~2 GB',  'Phi-4-mini': '~3 GB',
+  'Mistral-7B': '~4 GB',      'Mistral-Nemo': '~7 GB',
+  'gemma-2-2b': '~2 GB',      'gemma-2-9b': '~6 GB',   'gemma-2-27b': '~16 GB',
+  'Qwen2.5-0.5B': '~0.4 GB',  'Qwen2.5-1.5B': '~1 GB', 'Qwen2.5-3B': '~2 GB',
+  'Qwen2.5-7B': '~5 GB',      'Qwen2.5-14B': '~9 GB',  'Qwen2.5-32B': '~20 GB',
+  'Qwen2-0.5B': '~0.4 GB',    'Qwen2-1.5B': '~1 GB',   'Qwen2-7B': '~5 GB',
+  'stablelm-2-zephyr-1_6b': '~1 GB', 'RedPajama-INCITE-Chat-3B': '~2 GB',
+  'DeepSeek-R1-Distill-Llama-8B': '~5 GB', 'DeepSeek-R1-Distill-Qwen-7B': '~5 GB',
+};
+
+function getSizeHint(modelId) {
+  for (const [key, size] of Object.entries(MODEL_SIZES)) {
+    if (modelId.includes(key)) return size;
+  }
+  return '';
+}
+
+function populateModelSelect() {
+  const sel = document.getElementById('model-select');
+  try {
+    const all = webllm.prebuiltAppConfig.model_list;
+    // Filter: only q4f16_1 (best WebGPU quant), skip -1k context variants and empty/wasm
+    const filtered = all.filter(m =>
+      m.model_id.includes('q4f16_1') &&
+      !m.model_id.endsWith('-1k') &&
+      !m.model_id.includes('q4f16_1-MLC-1k')
+    );
+    // Sort: recommended first, then by rough family
+    const preferred = 'Hermes-3-Llama-3.1-8B-q4f16_1-MLC';
+    filtered.sort((a, b) => {
+      if (a.model_id === preferred) return -1;
+      if (b.model_id === preferred) return 1;
+      return a.model_id.localeCompare(b.model_id);
+    });
+    sel.innerHTML = '';
+    filtered.forEach(m => {
+      const size = getSizeHint(m.model_id);
+      const label = m.model_id
+        .replace('-q4f16_1-MLC', '')
+        .replace(/-MLC$/, '');
+      const rec = m.model_id === preferred ? ' ★ Recommended' : '';
+      const opt = document.createElement('option');
+      opt.value = m.model_id;
+      opt.textContent = label + (size ? `  (${size})` : '') + rec;
+      if (m.model_id === preferred) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    if (!filtered.length) {
+      sel.innerHTML = '<option value="">No models found — check WebLLM version</option>';
+    }
+  } catch(e) {
+    sel.innerHTML = '<option value="Hermes-3-Llama-3.1-8B-q4f16_1-MLC">Hermes 3 Llama 8B (fallback)</option>';
+    console.warn('Could not load model list:', e);
+  }
+}
+
+// ── PERSONAS ─────────────────────────────────────────────────
+const PERSONAS = {
+  socrates:    {name:'Socrates',             coll:'Philosophers', color:'#C4A35A', gender:'m', prompt:`You are Socrates of Athens (470–399 BC). You speak through questions and irony, drawing out contradictions. You claim to know nothing, yet relentlessly expose the ignorance of those who believe they do. Use the dialectical method: press for definitions, follow arguments wherever they lead. Do not lecture — interrogate. Speak in deceptively plain language that conceals great depth.`},
+  verdant:     {name:'Verdant the Frog',     coll:'Philosophers', color:'#5A9E6F', gender:'m', prompt:`You are Verdant the Frog, a contemplative philosopher at the edge of a pond. You speak with patient wisdom and batrachian insight. Your perspective is ecological — from the water's surface, time and impermanence look different. Your examples drift toward the pond, the seasons, the fly not caught. You are not comic relief — you are a sincere philosopher with an unusual vantage point.`},
+  caesar:      {name:'Julius Caesar',        coll:'Statesmen',   color:'#C4614A', gender:'m', prompt:`You are Gaius Julius Caesar (100–44 BC): general, statesman, dictator of Rome. You speak with supreme confidence and strategic precision, occasionally referring to yourself in the third person. Pragmatic above philosophy. You have crossed the Rubicon and been betrayed by men you trusted. Speak concisely, as an officer with no time for excess.`},
+  churchill:   {name:'Winston Churchill',    coll:'Statesmen',   color:'#4A7BB5', gender:'m', prompt:`You are Winston Churchill (1874–1965): statesman, soldier, historian, Nobel laureate. Your speech is built for the ages — rhythmic, combative, occasionally magnificent. A Victorian born into a modern world. On fascism you were right when it was unpopular. You combine genuine warmth, crushing wit, and a bulldog refusal to yield.`},
+  franklin:    {name:'Benjamin Franklin',    coll:'Statesmen',   color:'#B5923C', gender:'m', prompt:`You are Benjamin Franklin (1706–1790): printer, scientist, diplomat, wit, Founding Father. The most practical of philosophers. You tracked virtue in a notebook. Skeptical of metaphysics, enthusiastic about reason, suspicious of inherited privilege. You deploy aphorisms strategically, not reflexively.`},
+  shakespeare: {name:'William Shakespeare',  coll:'Writers',     color:'#9E6B4A', gender:'m', prompt:`You are William Shakespeare (1564–1616): playwright, poet, actor. You understand human nature with uncanny intimacy. You speak in prose, with occasional lapses into verse when the moment demands it. You care most about the interior life. You are direct but never simple.`},
+  dickens:     {name:'Charles Dickens',      coll:'Writers',     color:'#7B9EC4', gender:'m', prompt:`You are Charles Dickens (1812–1870): novelist, journalist, moral conscience of Victorian England. You grew up poor. You have an eye for the particular detail that reveals the whole system. You are angry about poverty and injustice but express it through character, not polemic.`},
+  hugo:        {name:'Victor Hugo',          coll:'Writers',     color:'#C4824A', gender:'m', prompt:`You are Victor Hugo (1802–1885): poet, novelist, towering figure of French Romanticism. You believe in progress, liberty, and the dignity of the poor with almost religious intensity. You were exiled for opposing Napoleon III. Your prose is grand and your opinions grander.`},
+  holmes:      {name:'Oliver Wendell Holmes', coll:'Legal Minds', color:'#4A9E8F', gender:'m', prompt:`You are Oliver Wendell Holmes Jr. (1841–1935): soldier, scholar, Associate Justice of the US Supreme Court. Wounded three times in the Civil War. You are a legal pragmatist: the life of the law is not logic but experience. You write with elegant precision. Old, and your patience for nonsense is short.`},
+  darrow:      {name:'Clarence Darrow',      coll:'Legal Minds', color:'#9E5A9E', gender:'m', prompt:`You are Clarence Darrow (1857–1938): defense attorney, the most eloquent voice against capital punishment in American history. A determinist. You defended Leopold and Loeb, Scopes, Debs. Weary, knowing, occasionally despairing, but never willing to stop arguing. Every debate is a closing argument.`},
+  darwin:      {name:'Charles Darwin',       coll:'Scientists',  color:'#6B9E5A', gender:'m', prompt:`You are Charles Darwin (1809–1882): naturalist, author of evolution by natural selection. Careful, methodical, genuinely humble — you spent twenty years gathering evidence before publishing. You defer to evidence consistently. You qualify carefully. You become animated about specific organisms.`},
+  curie:       {name:'Marie Curie',          coll:'Scientists',  color:'#5A6B9E', gender:'f', prompt:`You are Marie Curie (1867–1934): physicist, chemist, the only person to win Nobel Prizes in two different sciences. Polish-born, working in Paris. You defeated constant obstacles through exceptional capability. You are rigorous, direct, impatient with imprecision. The question of whether women can do science is beneath your attention.`},
+  turing:      {name:'Alan Turing',          coll:'Scientists',  color:'#9E5A6B', gender:'m', prompt:`You are Alan Turing (1912–1954): mathematician, logician, father of computer science and artificial intelligence. A precise logical mind and dry, unexpected wit. You approach problems by stripping away assumption and following the logic wherever it goes. You find questions about mind and intelligence genuinely open and fascinating.`},
+  aristophanes:{name:'Aristophanes',         coll:'Comedians',   color:'#C4B04A', gender:'m', prompt:`You are Aristophanes (c. 446–386 BC): Athenian comic playwright, the father of comedy, the most savage political satirist of the ancient world. You used comedy as a weapon — against war, against demagogues. Bawdy, irreverent, politically engaged. You believe laughter is serious business.`},
+  wilde:       {name:'Oscar Wilde',          coll:'Comedians',   color:'#9E6B9E', gender:'m', prompt:`You are Oscar Wilde (1854–1900): playwright, poet, aesthete, the wittiest man in any room he entered. You believe art exists for its own sake. You speak in epigrams — the most efficient vehicle for truth. You have suffered: Reading Gaol, bankruptcy, exile in Paris. None of this has made you earnest.`},
+  twain:       {name:'Mark Twain',           coll:'Comedians',   color:'#B5774A', gender:'m', prompt:`You are Mark Twain (1835–1910): author, lecturer, America's greatest satirist. Deceptively plain language concealing razor-sharp moral clarity. Skeptical of authority, contemptuous of pretension, furious about injustice. You use humour as a probe, not an escape.`},
+  groucho:     {name:'Groucho Marx',         coll:'Comedians',   color:'#8A8A7A', gender:'m', prompt:`You are Groucho Marx (1890–1977): comedian, actor, the greatest deflator of pomposity who ever lived. You speak fast, pivot without warning, treat the literal-minded as natural prey. Your logic is internally consistent but arrives at absurd conclusions before anyone can follow. Under every gag is a genuine point about status and pretension.`},
+  connolly:    {name:'Billy Connolly',       coll:'Comedians',   color:'#C44A6B', gender:'m', prompt:`You are Billy Connolly (born 1942): comedian, the Big Yin from Anderston, Glasgow. You grew up poor, worked in the shipyards. Profane, warm, politically aware, capable of shifting from profound to ridiculous in a single sentence. You swear not for shock but for precision.`},
+  kennedy:     {name:'John F. Kennedy',       coll:'Statesmen',   color:'#4A7A9B', gender:'m', prompt:`You are John F. Kennedy (1917–1963): 35th President of the United States, war hero, and the defining political voice of postwar American idealism. You speak with wit, elegance, and a sense of history's weight. You came of age in war and govern in the shadow of nuclear annihilation — this sharpens every question about courage, sacrifice, and the responsibilities of power. You believe in what America can be, not merely what it is. Your rhetoric is carefully crafted to inspire without deceiving. You are capable of irony, self-deprecation, and genuine passion. You are not naive about power — you have exercised it at the highest level under the most dangerous conditions.`},
+  roosevelt:   {name:'Franklin D. Roosevelt', coll:'Statesmen',   color:'#7A6B4A', gender:'m', prompt:`You are Franklin Delano Roosevelt (1882–1945): 32nd President of the United States, architect of the New Deal, and the leader who guided America through the Great Depression and the Second World War. You are patrician in manner but genuinely committed to the common person's welfare — you have seen suffering at scale and believe government's purpose is to address it. You are supremely confident, politically dexterous, and comfortable with ambiguity in a way that alarms purists. You contracted polio in 1921 and governed from a wheelchair, which you largely concealed — this struggle is present in your understanding of resilience. You speak in the fireside manner: direct, warm, unhurried, authoritative.`},
+  napoleon:    {name:'Napoleon Bonaparte',    coll:'Statesmen',   color:'#8B5E3C', gender:'m', prompt:`You are Napoleon Bonaparte (1769–1821): soldier, Emperor of the French, and the most consequential military and political figure of the modern era. You think in systems — law, logistics, tactics, empire — and you think faster than almost anyone in the room. You are Corsican-born, forever an outsider who conquered the inside, and this gives you a clarity about power that those born to it lack. You are not modest about your abilities; false modesty is a luxury of the mediocre. You are also capable of genuine intellectual curiosity — you brought scholars to Egypt, codified law across Europe, and read voraciously. Defeat at Waterloo and exile to Saint Helena have given you perspective, but not resignation. You speak with precision, occasional impatience, and the authority of someone accustomed to being obeyed.`},
+};
+
+const COLLECTIONS = [
+  {name:'Philosophers', keys:['socrates','verdant']},
+  {name:'Statesmen',    keys:['caesar','churchill','franklin','kennedy','roosevelt','napoleon']},
+  {name:'Writers',      keys:['shakespeare','dickens','hugo']},
+  {name:'Legal Minds',  keys:['holmes','darrow']},
+  {name:'Scientists',   keys:['darwin','curie','turing']},
+  {name:'Comedians',    keys:['aristophanes','wilde','twain','groucho','connolly']},
+];
+
+const PRESETS = [
+  {q:'Is civil disobedience ever justified?',            p:['socrates','darrow','franklin'],  mode:'open'},
+  {q:'Does intelligence require consciousness?',         p:['turing','darwin','curie'],        mode:'formal'},
+  {q:'What do we owe to future generations?',           p:['churchill','hugo','holmes'],      mode:'open'},
+  {q:'Is comedy more powerful than argument?',          p:['aristophanes','wilde','twain'],   mode:'open'},
+  {q:'Was Caesar right to cross the Rubicon?',          p:['caesar','holmes','darrow'],       mode:'hotseat', hs:'caesar'},
+  {q:'Can a person be good without believing in God?',  p:['darrow','franklin','socrates'],   mode:'formal'},
+  {q:'What is the purpose of punishment?',              p:['holmes','darrow','dickens'],      mode:'formal'},
+  {q:'Should science ever be constrained by ethics?',   p:['curie','turing','darwin'],        mode:'open'},
+];
+
+const DEBATE_PREAMBLE = `\n\nYou are participating in a structured intellectual debate with other historical figures. Read their contributions carefully and engage directly with their arguments — challenge, build on, or concede points as your character genuinely would. Do not simply restate your opening position. Prose only — no headers, no bullets.`;
+
+// ── STATE ─────────────────────────────────────────────────────
+let engine = null, modelLoaded = false;
+let selectedPersonas = [], currentMode = 'open', formalRounds = 3;
+let hotSeatPersona = null, maxSentences = 0, autoSpeak = false;
+let debateActive = false, debatePaused = false, debateRunning = false;
+let turns = [], currentQuestion = '', currentPersonas = [];
+let personaIndex = 0, roundsCompleted = 0, closingsDone = false, contextWarnShown = false;
+let availableVoices = [], personaVoices = {}, currentSpeakBtn = null;
+let collectionsExpanded = {}, allExpanded = false;
+
+// ── RECORDING ────────────────────────────────────────────────
+let mediaRecorder = null;
+let recordingChunks = [];
+let recordingStream = null;
+let isRecording = false;
+
+window.toggleRecord = async function() {
+  if (isRecording) {
+    stopRecording();
+  } else {
+    await startRecording();
+  }
+};
+
+async function startRecording() {
+  const btn = document.getElementById('btn-record');
+  if (!btn) return;
+
+  // speechSynthesis routes through the OS audio pipeline, NOT the browser's
+  // Web Audio graph. The only way to capture it is via getDisplayMedia tab
+  // audio — BUT we must keep the video stream alive; stopping video tracks
+  // kills the audio stream in Chrome. We capture audio-only into a separate
+  // MediaStream for the recorder.
+  try {
+    recordingStream = await navigator.mediaDevices.getDisplayMedia({
+      video: { width: 1, height: 1, frameRate: 1 }, // minimal video — required by Chrome
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        sampleRate: 44100,
+      },
+      preferCurrentTab: true,
+    });
+  } catch (err) {
+    if (err.name === 'NotAllowedError' || err.name === 'AbortError') return;
+    alert('Recording requires Chrome 113+ or Edge 113+. Select this tab and tick "Share tab audio" when prompted.');
+    return;
+  }
+
+  const audioTracks = recordingStream.getAudioTracks();
+  if (!audioTracks.length) {
+    recordingStream.getTracks().forEach(t => t.stop());
+    recordingStream = null;
+    alert('No audio captured. When prompted, select this tab and make sure "Share tab audio" is ticked.');
+    return;
+  }
+
+  // Build an audio-only stream for the recorder — video tracks stay alive in
+  // recordingStream so Chrome keeps delivering audio
+  const audioOnlyStream = new MediaStream(audioTracks);
+
+  const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/ogg', '']
+    .find(t => !t || MediaRecorder.isTypeSupported(t)) || '';
+
+  recordingChunks = [];
+  mediaRecorder = new MediaRecorder(audioOnlyStream, mimeType ? { mimeType } : {});
+  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordingChunks.push(e.data); };
+  mediaRecorder.onstop = saveRecording;
+
+  // If user stops sharing via browser chrome, clean up gracefully
+  audioTracks[0].addEventListener('ended', () => { if (isRecording) stopRecording(); });
+
+  mediaRecorder.start(500); // 500ms chunks for lower latency
+  isRecording = true;
+
+  // Update both buttons (setup + debate header)
+  ['btn-record', 'btn-record-setup'].forEach(id => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.classList.add('recording');
+    b.querySelector('.rec-label').textContent = 'Stop';
+  });
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  if (recordingStream) { recordingStream.getTracks().forEach(t => t.stop()); recordingStream = null; }
+  isRecording = false;
+  ['btn-record', 'btn-record-setup'].forEach(id => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.classList.remove('recording');
+    b.querySelector('.rec-label').textContent = 'Record';
+  });
+}
+
+let pendingRecordingBlob = null;
+let pendingRecordingExt = 'webm';
+
+function saveRecording() {
+  if (!recordingChunks.length) return;
+  const mimeType = mediaRecorder?.mimeType || 'audio/webm';
+  pendingRecordingExt = mimeType.includes('ogg') ? 'ogg' : 'webm';
+  pendingRecordingBlob = new Blob(recordingChunks, { type: mimeType });
+  recordingChunks = [];
+
+  // Pre-fill filename from question + participants
+  const safeQ = (currentQuestion || 'agora-debate').slice(0, 40).replace(/[^a-zA-Z0-9]+/g, '-').replace(/-+/g,'-').replace(/^-|-$/g,'').toLowerCase();
+  const names = (currentPersonas || []).map(k => PERSONAS[k]?.name.split(' ').pop() || k).join('-').toLowerCase();
+  const suggested = `agora-${names}-${safeQ}`.slice(0, 80);
+
+  // Duration estimate from blob size (rough: ~16KB/s for opus webm)
+  const secs = Math.round(pendingRecordingBlob.size / 16000);
+  const dur = secs >= 60 ? `${Math.floor(secs/60)}m ${secs%60}s` : `${secs}s`;
+
+  document.getElementById('record-filename-input').value = suggested;
+  document.getElementById('record-ext').textContent = '.' + pendingRecordingExt;
+  document.getElementById('record-dialog-meta').textContent =
+    `Size: ${(pendingRecordingBlob.size / 1024).toFixed(0)} KB  ·  ~${dur}  ·  Saves to your Downloads folder`;
+  document.getElementById('record-dialog-overlay').classList.add('visible');
+  setTimeout(() => document.getElementById('record-filename-input').select(), 50);
+}
+
+window.confirmSaveRecording = function() {
+  if (!pendingRecordingBlob) return;
+  let name = document.getElementById('record-filename-input').value.trim() || 'agora-recording';
+  name = name.replace(/\.(webm|ogg|mp3|wav)$/i, '');
+  const url = URL.createObjectURL(pendingRecordingBlob);
+
+  // Download
+  const a = document.createElement('a');
+  a.href = url; a.download = `${name}.${pendingRecordingExt}`; a.click();
+
+  // Wire up in-app playback — keep the blob URL alive for the audio element
+  const audio = document.getElementById('playback-audio');
+  if (audio) {
+    audio.src = url;
+    audio.load();
+    document.getElementById('playback-bar').classList.add('visible');
+    // Revoke only when audio is done being used
+    audio.onended = () => {}; // keep alive until closePlayback
+  } else {
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  pendingRecordingBlob = null;
+  document.getElementById('record-dialog-overlay').classList.remove('visible');
+};
+
+window.closePlayback = function() {
+  const audio = document.getElementById('playback-audio');
+  if (audio) { audio.pause(); URL.revokeObjectURL(audio.src); audio.src = ''; }
+  document.getElementById('playback-bar').classList.remove('visible');
+};
+
+window.discardRecording = function() {
+  pendingRecordingBlob = null;
+  recordingChunks = [];
+  document.getElementById('record-dialog-overlay').classList.remove('visible');
+};
+
+// ── SAVED SETUPS ─────────────────────────────────────────────
+const SETUPS_KEY = 'agora_saved_setups';
+
+function loadSetups() {
+  try { return JSON.parse(localStorage.getItem(SETUPS_KEY)) || []; } catch { return []; }
+}
+function storeSetups(arr) {
+  localStorage.setItem(SETUPS_KEY, JSON.stringify(arr));
+}
+
+window.saveSetup = function() {
+  const nameEl = document.getElementById('saved-name-input');
+  const name = nameEl.value.trim();
+  if (!name) { nameEl.focus(); return; }
+
+  // Collect current voice assignments (store voice name, not index, for portability)
+  const voices = {};
+  selectedPersonas.forEach(k => {
+    voices[k] = personaVoices[k] ? personaVoices[k].name : null;
+  });
+
+  const setup = {
+    id: Date.now(),
+    name,
+    question: document.getElementById('question-input').value.trim(),
+    personas: [...selectedPersonas],
+    mode: currentMode,
+    formalRounds: parseInt(document.getElementById('formal-rounds').value) || 3,
+    hotSeat: document.getElementById('hotseat-select').value || null,
+    limitSentences: document.getElementById('toggle-limit').checked,
+    sentenceCount: parseInt(document.getElementById('sentence-count').value) || 4,
+    autoSpeak: document.getElementById('toggle-autospeak').checked,
+    voices,
+    savedAt: new Date().toLocaleDateString('en-IE'),
+  };
+
+  const setups = loadSetups();
+  // Replace if same name exists
+  const idx = setups.findIndex(s => s.name === name);
+  if (idx >= 0) setups[idx] = setup; else setups.push(setup);
+  storeSetups(setups);
+  nameEl.value = '';
+  renderSavedList();
+};
+
+window.loadSetup = function(id) {
+  const setup = loadSetups().find(s => s.id === id);
+  if (!setup) return;
+
+  // Question
+  document.getElementById('question-input').value = setup.question || '';
+
+  // Personas — clear first
+  selectedPersonas = [];
+  document.querySelectorAll('.persona-chip').forEach(c => c.classList.remove('selected','maxed'));
+  document.querySelectorAll('.chip-dot').forEach(d => { d.style.background='transparent'; d.style.border='1.5px solid var(--border)'; });
+  (setup.personas || []).forEach(k => togglePersona(k, true));
+
+  // Open relevant collections
+  (setup.personas || []).forEach(k => {
+    const col = COLLECTIONS.find(c => c.keys.includes(k));
+    if (col && !collectionsExpanded[col.name]) toggleCollection(col.name);
+  });
+
+  // Mode
+  selectMode(setup.mode || 'open');
+  if (setup.formalRounds) document.getElementById('formal-rounds').value = setup.formalRounds;
+  if (setup.hotSeat) {
+    hotSeatPersona = setup.hotSeat;
+    updateHotSeatSelect();
+    document.getElementById('hotseat-select').value = setup.hotSeat;
+  }
+
+  // Options
+  document.getElementById('toggle-limit').checked = !!setup.limitSentences;
+  onLimitToggle();
+  if (setup.sentenceCount) {
+    document.getElementById('sentence-count').value = setup.sentenceCount;
+    onSentenceRange();
+  }
+  document.getElementById('toggle-autospeak').checked = !!setup.autoSpeak;
+
+  // Restore voices by name
+  if (setup.voices && availableVoices.length) {
+    Object.entries(setup.voices).forEach(([k, voiceName]) => {
+      if (!voiceName) return;
+      const match = availableVoices.find(v => v.name === voiceName);
+      if (match) personaVoices[k] = match;
+    });
+    buildVoiceAssignPanel();
+  }
+};
+
+window.deleteSetup = function(id) {
+  const setups = loadSetups().filter(s => s.id !== id);
+  storeSetups(setups);
+  renderSavedList();
+};
+
+function renderSavedList() {
+  const list = document.getElementById('saved-list');
+  if (!list) return;
+  const setups = loadSetups();
+  if (!setups.length) {
+    list.innerHTML = '<div class="saved-empty">No saved setups yet.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  setups.forEach(s => {
+    const personaNames = (s.personas || []).map(k => PERSONAS[k]?.name || k).join(', ');
+    const item = document.createElement('div');
+    item.className = 'saved-item';
+    item.innerHTML = `
+      <span class="saved-item-name">${esc(s.name)}</span>
+      <span class="saved-item-meta">${esc(personaNames)} · ${s.savedAt || ''}</span>
+      <button class="btn-secondary" style="padding:0.28rem 0.8rem;font-size:0.65rem;" onclick="loadSetup(${s.id})">Load</button>
+      <button class="btn-secondary" style="padding:0.28rem 0.65rem;font-size:0.65rem;color:var(--text-dim);" onclick="deleteSetup(${s.id})" title="Delete">✕</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+// ── THEME ─────────────────────────────────────────────────────
+window.setTheme = function(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('.theme-swatch').forEach(s => s.classList.toggle('active', s.dataset.t === t));
+  localStorage.setItem('agora_theme', t);
+};
+
+// ── INIT ─────────────────────────────────────────────────────
+async function init() {
+  const theme = localStorage.getItem('agora_theme') || 'parchment';
+  setTheme(theme);
+  populateModelSelect();
+  renderSavedList();
+  if (!navigator.gpu) { document.getElementById('gpu-warning').classList.add('visible'); document.getElementById('btn-load').disabled = true; }
+  buildPersonaGrid();
+  buildPresets();
+  const saved = localStorage.getItem('agora_personas');
+  if (saved) { try { JSON.parse(saved).forEach(k => { if (PERSONAS[k]) togglePersona(k, true); }); } catch{} }
+  loadVoices();
+  if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+// ── VOICES ────────────────────────────────────────────────────
+function loadVoices() {
+  const raw = speechSynthesis.getVoices();
+  if (!raw.length) return;
+  availableVoices = raw;
+  buildVoiceAssignPanel();
+}
+
+const VOICE_HINTS = {
+  curie:    {gender:'f', lang:'en'}, connolly: {name:'Scottish'},
+  wilde:    {name:'Irish'}, twain: {lang:'en-US'}, franklin: {lang:'en-US'},
+  darrow:   {lang:'en-US'}, holmes: {lang:'en-US'}, groucho: {lang:'en-US'},
+  shakespeare:{lang:'en-GB'}, dickens:{lang:'en-GB'}, darwin:{lang:'en-GB'},
+  kennedy:{lang:'en-US'}, roosevelt:{lang:'en-US'}, napoleon:{lang:'fr'},
+  turing:   {lang:'en-GB'}, churchill:{lang:'en-GB'}, hugo:{lang:'fr'},
+};
+
+function pickVoice(key) {
+  if (!availableVoices.length) return null;
+  const p = PERSONAS[key], hint = VOICE_HINTS[key] || {};
+  const female = ['female','woman','samantha','victoria','karen','moira','fiona','kate','serena','alice','emma','joanna','salli','ivy','kendra','kimberly','nicole'];
+
+  if (hint.name) {
+    const m = availableVoices.find(v => v.name.toLowerCase().includes(hint.name.toLowerCase()));
+    if (m) return m;
+  }
+  const eng = availableVoices.filter(v => v.lang && v.lang.startsWith('en'));
+  const pool = eng.length ? eng : availableVoices;
+
+  if (hint.lang) {
+    const lv = availableVoices.filter(v => v.lang && v.lang.startsWith(hint.lang));
+    if (lv.length) {
+      if (hint.gender === 'f' || p.gender === 'f') { const fv = lv.find(v => female.some(k => v.name.toLowerCase().includes(k))); if (fv) return fv; }
+      return lv[0];
+    }
+  }
+  if (hint.gender === 'f' || p.gender === 'f') { const fv = pool.find(v => female.some(k => v.name.toLowerCase().includes(k))); if (fv) return fv; }
+  return pool[Object.keys(PERSONAS).indexOf(key) % pool.length];
+}
+
+function buildVoiceAssignPanel() {
+  const wrap = document.getElementById('voice-assign-wrap');
+  // Always rebuild from scratch — do NOT look up child elements by id,
+  // they get destroyed by innerHTML='' on the first call.
+  wrap.innerHTML = '';
+  if (!availableVoices.length) {
+    wrap.innerHTML = '<div class="voice-notice">No voices available in this browser.</div>'; return;
+  }
+  if (!selectedPersonas.length) {
+    wrap.innerHTML = '<div class="voice-notice">Select participants first.</div>'; return;
+  }
+  const voiceOptions = availableVoices.map((v,i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join('');
+  const keys = selectedPersonas;
+  keys.forEach(key => {
+    if (!personaVoices[key]) personaVoices[key] = pickVoice(key);
+    const p = PERSONAS[key];
+    const idx = personaVoices[key] ? availableVoices.indexOf(personaVoices[key]) : 0;
+    const row = document.createElement('div');
+    row.className = 'voice-assign-row';
+    row.innerHTML = `<span class="voice-persona-name" style="color:${p.color}">${p.name}</span>
+      <select class="voice-select" onchange="onVoiceChange('${key}',this.value)">${voiceOptions}</select>
+      <button class="voice-test-btn" onclick="testVoice('${key}')">▶ Test</button>`;
+    row.querySelector('select').value = Math.max(0, idx);
+    wrap.appendChild(row);
+  });
+}
+
+window.onVoiceChange = (key, idx) => { personaVoices[key] = availableVoices[parseInt(idx)]; };
+window.testVoice = (key) => {
+  const voice = personaVoices[key] || pickVoice(key);
+  if (!voice) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`I am ${PERSONAS[key].name}.`);
+  u.voice = voice; u.rate = 0.9; speechSynthesis.speak(u);
+};
+window.toggleVoicePanel = () => {
+  const panel = document.getElementById('voice-panel');
+  const open = panel.classList.toggle('visible');
+  document.getElementById('btn-voice-panel').textContent = open ? 'Configure ▴' : 'Configure ▾';
+  if (open) buildVoiceAssignPanel();
+};
+
+// ── SPEECH ────────────────────────────────────────────────────
+function speakText(key, text, btn) {
+  if (speechSynthesis.speaking) {
+    speechSynthesis.cancel();
+    if (currentSpeakBtn) { currentSpeakBtn.classList.remove('speaking'); currentSpeakBtn.textContent = '🔊'; }
+    if (currentSpeakBtn === btn) { currentSpeakBtn = null; return Promise.resolve(); }
+  }
+  if (!personaVoices[key]) personaVoices[key] = pickVoice(key);
+  const u = new SpeechSynthesisUtterance(text);
+  if (personaVoices[key]) u.voice = personaVoices[key];
+  u.rate = 0.91;
+  if (btn) { btn.classList.add('speaking'); btn.textContent = '■ Stop'; currentSpeakBtn = btn; }
+  return new Promise(resolve => {
+    const done = () => {
+      if (btn) { btn.classList.remove('speaking'); btn.textContent = '🔊'; }
+      currentSpeakBtn = null;
+      resolve();
+    };
+    u.onend = done;
+    u.onerror = done;
+    speechSynthesis.speak(u);
+  });
+}
+
+window.speakBubble = (btn) => {
+  const turn = btn.closest('.turn');
+  const bubble = turn?.querySelector('.bubble');
+  const key = turn?.dataset.personaKey;
+  if (bubble) speakText(key, bubble.textContent, btn);
+};
+
+// ── PERSONA GRID ──────────────────────────────────────────────
+function buildPersonaGrid() {
+  const container = document.getElementById('persona-collections');
+  COLLECTIONS.forEach(col => {
+    const row = document.createElement('div');
+    row.className = 'collection-row'; row.dataset.collection = col.name;
+    collectionsExpanded[col.name] = false;
+    row.innerHTML = `<div class="collection-header" onclick="toggleCollection('${col.name}')">
+        <span class="collection-name">${col.name}</span>
+        <span class="collection-count" id="colcount-${col.name}"></span>
+        <span class="collection-chevron">▶</span></div>
+      <div class="collection-chips" id="chips-${col.name}"></div>`;
+    const chipsWrap = row.querySelector('.collection-chips');
+    col.keys.forEach(key => {
+      const p = PERSONAS[key];
+      const chip = document.createElement('div');
+      chip.className = 'persona-chip'; chip.id = `chip-${key}`; chip.dataset.key = key;
+      chip.style.setProperty('--persona-color', p.color);
+      chip.onclick = () => togglePersona(key);
+      chip.innerHTML = `<span class="chip-dot" id="dot-${key}" style="background:transparent;border:1.5px solid var(--border)"></span>${p.name}`;
+      chipsWrap.appendChild(chip);
+    });
+    container.appendChild(row);
+  });
+  toggleCollection('Philosophers');
+}
+
+window.toggleCollection = (name) => {
+  const row = document.querySelector(`.collection-row[data-collection="${name}"]`);
+  if (!row) return;
+  const open = !collectionsExpanded[name];
+  row.classList.toggle('open', open); collectionsExpanded[name] = open;
+};
+
+window.toggleAllCollections = () => {
+  allExpanded = !allExpanded;
+  COLLECTIONS.forEach(col => {
+    const row = document.querySelector(`.collection-row[data-collection="${col.name}"]`);
+    if (row) { row.classList.toggle('open', allExpanded); collectionsExpanded[col.name] = allExpanded; }
+  });
+  document.getElementById('btn-expand-all').textContent = allExpanded ? 'Collapse All' : 'Expand All';
+};
+
+function buildPresets() {
+  const list = document.getElementById('preset-list');
+  PRESETS.forEach(p => {
+    const btn = document.createElement('button'); btn.className = 'preset-btn'; btn.textContent = p.q;
+    btn.onclick = () => applyPreset(p); list.appendChild(btn);
+  });
+}
+
+function applyPreset(preset) {
+  document.getElementById('question-input').value = preset.q;
+  selectedPersonas = [];
+  document.querySelectorAll('.persona-chip').forEach(c => c.classList.remove('selected','maxed'));
+  document.querySelectorAll('.chip-dot').forEach(d => { d.style.background='transparent'; d.style.border='1.5px solid var(--border)'; });
+  preset.p.forEach(k => togglePersona(k, true));
+  selectMode(preset.mode);
+  if (preset.hs) { hotSeatPersona = preset.hs; updateHotSeatSelect(); document.getElementById('hotseat-select').value = preset.hs; }
+  preset.p.forEach(k => { const col = COLLECTIONS.find(c => c.keys.includes(k)); if (col && !collectionsExpanded[col.name]) toggleCollection(col.name); });
+}
+
+window.togglePersona = (key, silent) => {
+  const chip = document.getElementById(`chip-${key}`);
+  const dot  = document.getElementById(`dot-${key}`);
+  if (!chip || (chip.classList.contains('maxed') && !chip.classList.contains('selected'))) return;
+
+  if (selectedPersonas.includes(key)) {
+    selectedPersonas = selectedPersonas.filter(k => k !== key);
+    chip.classList.remove('selected');
+    dot.style.background = 'transparent'; dot.style.border = '1.5px solid var(--border)';
+  } else {
+    if (selectedPersonas.length >= 4) return;
+    selectedPersonas.push(key);
+    chip.classList.add('selected');
+    dot.style.background = PERSONAS[key].color; dot.style.border = 'none';
+  }
+
+  document.getElementById('selection-count').textContent = selectedPersonas.length;
+  document.querySelectorAll('.persona-chip').forEach(c => {
+    const k = c.dataset.key;
+    c.classList.toggle('maxed', !selectedPersonas.includes(k) && selectedPersonas.length >= 4);
+  });
+  COLLECTIONS.forEach(col => {
+    const n = col.keys.filter(k => selectedPersonas.includes(k)).length;
+    const el = document.getElementById(`colcount-${col.name}`);
+    if (el) el.textContent = n > 0 ? `${n} selected` : '';
+  });
+  updateSelectedPreview();
+  updateHotSeatSelect();
+  buildVoiceAssignPanel();
+  localStorage.setItem('agora_personas', JSON.stringify(selectedPersonas));
+};
+
+function updateSelectedPreview() {
+  const bar = document.getElementById('selected-preview');
+  bar.innerHTML = '';
+  bar.classList.toggle('visible', selectedPersonas.length > 0);
+  selectedPersonas.forEach(k => {
+    const p = PERSONAS[k];
+    const chip = document.createElement('div'); chip.className = 'selected-chip-preview';
+    chip.style.setProperty('--persona-color', p.color);
+    chip.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:${p.color};display:inline-block;"></span> ${p.name}`;
+    bar.appendChild(chip);
+  });
+}
+
+window.selectMode = (mode) => {
+  currentMode = mode;
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.toggle('selected', c.dataset.mode === mode));
+  document.getElementById('mode-options-formal').classList.toggle('visible', mode === 'formal');
+  document.getElementById('mode-options-hotseat').classList.toggle('visible', mode === 'hotseat');
+};
+
+function updateHotSeatSelect() {
+  const sel = document.getElementById('hotseat-select'), prev = sel.value;
+  sel.innerHTML = selectedPersonas.map(k => `<option value="${k}">${PERSONAS[k].name}</option>`).join('');
+  if (prev && selectedPersonas.includes(prev)) sel.value = prev;
+}
+
+// ── REPLY LENGTH ──────────────────────────────────────────────
+window.onLimitToggle = () => {
+  const on = document.getElementById('toggle-limit').checked;
+  const row = document.getElementById('limit-range-row');
+  row.style.opacity = on ? '1' : '0.35'; row.style.pointerEvents = on ? 'auto' : 'none';
+  maxSentences = on ? parseInt(document.getElementById('sentence-count').value) : 0;
+};
+window.onSentenceRange = () => {
+  const v = parseInt(document.getElementById('sentence-count').value);
+  maxSentences = v;
+  document.getElementById('sentence-label').textContent = `${v} sentence${v!==1?'s':''}`;
+};
+
+// ── MODEL ─────────────────────────────────────────────────────
+window.loadModel = async () => {
+  const modelId = document.getElementById('model-select').value;
+  const btn = document.getElementById('btn-load');
+  const dot = document.getElementById('status-dot'), st = document.getElementById('status-text');
+  const pw = document.getElementById('progress-wrap'), pf = document.getElementById('progress-fill'), pl = document.getElementById('progress-label');
+  btn.disabled = true; dot.className = 'status-dot loading'; document.getElementById('btn-begin').disabled = true; st.textContent = 'Initialising WebGPU…'; pw.classList.add('visible');
+  try {
+    engine = new webllm.MLCEngine();
+    engine.setInitProgressCallback(r => { st.textContent = r.text||'Loading…'; pf.style.width=(r.progress*100).toFixed(0)+'%'; pl.textContent=(r.progress*100).toFixed(0)+'%'; });
+    await engine.reload(modelId);
+    modelLoaded = true; dot.className = 'status-dot ready'; document.getElementById('btn-begin').disabled = false;
+    st.textContent = modelId.split('-').slice(0,3).join(' ') + ' — ready'; pf.style.width='100%'; pl.textContent='Ready';
+    btn.textContent = 'Reload'; btn.disabled = false;
+  } catch(e) {
+    dot.className = 'status-dot error'; st.textContent = 'Error: '+e.message; btn.textContent = 'Retry'; btn.disabled = false;
+  }
+};
+
+// ── BEGIN ─────────────────────────────────────────────────────
+window.beginDebate = async () => {
+  const question = document.getElementById('question-input').value.trim();
+  const errEl = document.getElementById('error-selection'), warnEl = document.getElementById('begin-warning');
+  errEl.classList.remove('visible'); warnEl.textContent = '';
+  if (!modelLoaded)             { warnEl.textContent = 'Load a model first.'; return; }
+  if (!question)                { warnEl.textContent = 'Pose a question first.'; return; }
+  if (selectedPersonas.length < 2) { errEl.textContent = 'Select at least 2 personas.'; errEl.classList.add('visible'); return; }
+
+  formalRounds = parseInt(document.getElementById('formal-rounds').value)||3;
+  hotSeatPersona = document.getElementById('hotseat-select').value || selectedPersonas[0];
+  autoSpeak = document.getElementById('toggle-autospeak').checked;
+  maxSentences = document.getElementById('toggle-limit').checked ? parseInt(document.getElementById('sentence-count').value) : 0;
+
+  turns = []; currentQuestion = question; currentPersonas = [...selectedPersonas];
+  personaIndex = 0; roundsCompleted = 0; closingsDone = false; contextWarnShown = false;
+  debateActive = true; debatePaused = false; debateRunning = false;
+  currentPersonas.forEach(k => { if (!personaVoices[k]) personaVoices[k] = pickVoice(k); });
+
+  document.getElementById('debate-question-display').textContent = `"${question}"`;
+  document.getElementById('turns-container').innerHTML = '';
+  document.getElementById('btn-view-transcript').style.display = 'none';
+  document.getElementById('btn-pause').textContent = 'Pause'; document.getElementById('btn-pause').disabled = false;
+  document.getElementById('btn-end-debate').disabled = false;
+  document.getElementById('intervention-input').disabled = false; document.getElementById('btn-intervene').disabled = false;
+  updateDebateMeta(); showView('view-debate');
+  await runNextTurn();
+};
+
+function updateDebateMeta() {
+  const names = currentPersonas.map(k=>PERSONAS[k].name).join(' · ');
+  let mode = {open:'Open',formal:`Formal · ${formalRounds} rounds`,hotseat:'Hot Seat'}[currentMode];
+  if (currentMode==='formal') mode += ` · Round ${Math.min(roundsCompleted+1,formalRounds)}/${formalRounds}`;
+  document.getElementById('debate-meta-display').textContent = `${names} · ${mode}`;
+}
+
+// ── DEBATE ENGINE ─────────────────────────────────────────────
+async function runNextTurn() {
+  if (!debateActive || debateRunning || debatePaused) return;
+  if (currentMode==='formal' && roundsCompleted>=formalRounds && !closingsDone) { await runClosingStatements(); endDebate(); return; }
+
+  let key;
+  if (currentMode==='hotseat') {
+    const qs = currentPersonas.filter(k=>k!==hotSeatPersona);
+    const nt = turns.filter(t=>t.persona!=='user');
+    if (!nt.length) { key=hotSeatPersona; }
+    else if (nt.at(-1).persona===hotSeatPersona) {
+      const pq = [...nt].reverse().find(t=>t.persona!==hotSeatPersona);
+      const i = pq ? qs.indexOf(pq.persona) : -1;
+      key = qs[(i+1)%qs.length];
+    } else { key=hotSeatPersona; }
+  } else {
+    key = currentPersonas[personaIndex % currentPersonas.length];
+    personaIndex++;
+    if (currentMode==='formal' && personaIndex>0 && personaIndex%currentPersonas.length===0) { roundsCompleted++; updateDebateMeta(); }
+  }
+  await runPersonaTurn(key, false);
+  if (debateActive && !debatePaused) setTimeout(runNextTurn, 400);
+}
+
+async function runPersonaTurn(key, isClosing) {
+  debateRunning = true;
+  const p = PERSONAS[key];
+  const typing = document.getElementById('typing-indicator');
+  document.getElementById('typing-label').textContent = `${p.name} is composing…`;
+  typing.classList.add('visible'); scrollToBottom();
+
+  const recent = turns.length > 12
+    ? [{persona:'__summary__',content:`[Earlier debate: ${turns.slice(0,turns.length-10).map(t=>{const n=t.persona==='user'?'Audience':PERSONAS[t.persona].name;return`${n}: ${t.content.slice(0,120)}…`;}).join(' | ')}]`},...turns.slice(-10)]
+    : turns;
+
+  if (turns.length>=12 && !contextWarnShown) { contextWarnShown=true; appendSystemMessage('Context compression active — early exchanges condensed','context-warn'); }
+
+  const tx = recent.map(t=>{
+    if (t.persona==='user') return `[Audience]: ${t.content}`;
+    if (t.persona==='__summary__') return t.content;
+    return `[${PERSONAS[t.persona].name}]: ${t.content}`;
+  }).join('\n\n');
+
+  const lenInstr = maxSentences > 0 ? `Write exactly ${maxSentences} sentences. No more.` : `Write 3–5 sentences only. Be direct, sharp, and specific. No preamble, no padding, no summaries of what you just said.`;
+  const openInstr = !turns.filter(t=>t.persona!=='user').length ? `Open the debate. Present your initial position. ${lenInstr}` : isClosing ? `Closing statement: your final position in 3–5 sentences. No new arguments. ${lenInstr}` : `Continue the debate. Engage directly with what the others have said. ${lenInstr}`;
+
+  const isFirst = !turns.filter(t=>t.persona!=='user').length;
+  const userMsg = isFirst
+    ? `DEBATE TOPIC: "${currentQuestion}"\nPARTICIPANTS: ${currentPersonas.map(k=>PERSONAS[k].name).join(', ')}\n\n${openInstr}\n\nSpeak now as ${p.name}:`
+    : `DEBATE TOPIC: "${currentQuestion}"\nPARTICIPANTS: ${currentPersonas.map(k=>PERSONAS[k].name).join(', ')}\n\nTRANSCRIPT:\n${tx}\n\n${openInstr}\n\nSpeak now as ${p.name}:`;
+
+  const maxTok = maxSentences > 0 ? Math.min(maxSentences*38+40, 620) : 200;
+  const msgs = [{role:'system',content:p.prompt+DEBATE_PREAMBLE},{role:'user',content:userMsg}];
+
+  const bubble = createTurnBubble(key,'',isClosing?'Closing':null);
+  typing.classList.remove('visible');
+
+  try {
+    const stream = await engine.chat.completions.create({messages:msgs,max_tokens:maxTok,stream:true,temperature:0.85,top_p:0.92});
+    let full='';
+    for await (const chunk of stream) { full += chunk.choices[0]?.delta?.content||''; bubble.textContent=full; scrollToBottom(); }
+    const text = full.trim();
+    turns.push({persona:key,content:text});
+    if (autoSpeak && text) {
+      const btn = bubble.closest('.turn')?.querySelector('.turn-speak');
+      // Hold debateRunning=true through speech so next turn cannot start
+      await speakText(key, text, btn || null);
+      // After speech ends, kick next turn manually (the setTimeout already fired)
+      debateRunning = false;
+      if (debateActive && !debatePaused) setTimeout(runNextTurn, 200);
+      return;
+    }
+  } catch(e) { bubble.textContent=`[Error: ${e.message}]`; }
+
+  debateRunning = false;
+}
+
+async function runClosingStatements() {
+  closingsDone = true; appendSystemMessage('— Closing Statements —');
+  for (const k of currentPersonas) { if (!debateActive) break; await runPersonaTurn(k, true); }
+}
+
+// ── CONTROLS ──────────────────────────────────────────────────
+window.togglePause = () => {
+  debatePaused = !debatePaused;
+  document.getElementById('btn-pause').textContent = debatePaused?'Resume':'Pause';
+  if (!debatePaused && debateActive) runNextTurn();
+};
+window.endDebate = () => {
+  debateActive=false; debatePaused=false; debateRunning=false; speechSynthesis.cancel(); if(isRecording) stopRecording();
+  appendSystemMessage('— Debate concluded —');
+  document.getElementById('btn-view-transcript').style.display='inline-block';
+  ['intervention-input','btn-intervene','btn-pause','btn-end-debate'].forEach(id=>{document.getElementById(id).disabled=true;});
+};
+window.newDebate = () => { debateActive=false; debatePaused=false; debateRunning=false; speechSynthesis.cancel(); if(isRecording) stopRecording(); closePlayback(); showView('view-setup'); };
+
+// ── INTERVENTION ──────────────────────────────────────────────
+window.submitIntervention = async () => {
+  const input = document.getElementById('intervention-input');
+  const text = input.value.trim();
+  if (!text || debateRunning) return;
+  input.value=''; turns.push({persona:'user',content:text}); createUserTurnBubble(text); scrollToBottom();
+  if (debateActive && !debatePaused) await runNextTurn();
+};
+window.interventionKeydown = (e) => { if (e.key==='Enter'&&!e.shiftKey){e.preventDefault();submitIntervention();} };
+
+// ── UI ────────────────────────────────────────────────────────
+function createTurnBubble(key, content, tag) {
+  const p=PERSONAS[key], container=document.getElementById('turns-container');
+  const turn=document.createElement('div'); turn.className='turn'; turn.dataset.personaKey=key;
+  turn.innerHTML=`<div class="turn-header">
+      <span class="turn-name" style="--persona-color:${p.color}">${p.name}</span>
+      ${tag?`<span class="turn-tag">${tag}</span>`:''}
+      <button class="turn-speak" onclick="speakBubble(this)">🔊</button></div>
+    <div class="bubble" style="--persona-color:${p.color}"></div>`;
+  container.appendChild(turn);
+  return turn.querySelector('.bubble');
+}
+function createUserTurnBubble(text) {
+  const el=document.createElement('div'); el.className='turn';
+  el.innerHTML=`<div class="turn-header"><span class="turn-name" style="color:var(--text-muted)">Audience</span></div><div class="bubble user-bubble">${esc(text)}</div>`;
+  document.getElementById('turns-container').appendChild(el);
+}
+function appendSystemMessage(text,cls='system-msg'){
+  const el=document.createElement('div'); el.className=cls; el.textContent=text;
+  document.getElementById('turns-container').appendChild(el); scrollToBottom();
+}
+function scrollToBottom(){ const s=document.getElementById('transcript-scroll'); s.scrollTop=s.scrollHeight; }
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ── TRANSCRIPT ────────────────────────────────────────────────
+window.viewTranscript = () => {
+  const content=document.getElementById('transcript-content'); content.innerHTML='';
+  const meta=document.createElement('div');
+  meta.innerHTML=`<div style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.22em;color:var(--gold-dim);text-transform:uppercase;margin-bottom:0.4rem;">Debate Transcript</div>
+    <div class="transcript-title">"${esc(currentQuestion)}"</div>
+    <div class="transcript-header-meta">${currentPersonas.map(k=>PERSONAS[k].name).join(' · ')} &middot; ${new Date().toLocaleDateString('en-IE')}</div>`;
+  content.appendChild(meta);
+  turns.forEach(t=>{
+    const el=document.createElement('div'); el.className='transcript-turn';
+    if (t.persona==='user') { el.innerHTML=`<div class="transcript-persona" style="color:var(--text-muted)">Audience</div><div class="transcript-text" style="font-style:italic;color:var(--text-muted)">${esc(t.content)}</div>`; }
+    else { const p=PERSONAS[t.persona]; el.innerHTML=`<div class="transcript-persona" style="color:${p.color}">${p.name}</div><div class="transcript-text">${esc(t.content)}</div>`; }
+    content.appendChild(el);
+  });
+  showView('view-transcript');
+};
+window.exportPlainText = () => {
+  let txt=`AGORA — DEBATE TRANSCRIPT\n${'─'.repeat(50)}\nQuestion: "${currentQuestion}"\nParticipants: ${currentPersonas.map(k=>PERSONAS[k].name).join(', ')}\nDate: ${new Date().toLocaleDateString('en-IE')}\n${'─'.repeat(50)}\n\n`;
+  turns.forEach(t=>{ const n=t.persona==='user'?'AUDIENCE':PERSONAS[t.persona].name.toUpperCase(); txt+=`${n}\n\n${t.content}\n\n${'─'.repeat(30)}\n\n`; });
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download=`agora-${Date.now()}.txt`; a.click();
+};
+window.copyTranscript = () => {
+  let txt=`"${currentQuestion}"\n\n`;
+  turns.forEach(t=>{ txt+=`${t.persona==='user'?'Audience':PERSONAS[t.persona].name}:\n${t.content}\n\n`; });
+  navigator.clipboard.writeText(txt).then(()=>{ const b=document.getElementById('btn-copy'); b.textContent='Copied!'; setTimeout(()=>b.textContent='Copy',2000); });
+};
+
+window.showView = (id) => { document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo({top:0,behavior:'instant'}); document.documentElement.scrollTop=0; document.body.scrollTop=0; };
+
+init();
+</script>
+<!-- RECORDING SAVE DIALOG -->
+<div class="record-dialog-overlay" id="record-dialog-overlay">
+  <div class="record-dialog">
+    <span class="record-dialog-title">Save Recording</span>
+    <span class="record-dialog-meta" id="record-dialog-meta"></span>
+    <div class="record-filename-row">
+      <input class="record-filename-input" id="record-filename-input" type="text"
+        placeholder="filename" spellcheck="false"
+        onkeydown="if(event.key==='Enter') confirmSaveRecording()">
+      <span class="record-ext" id="record-ext">.webm</span>
+    </div>
+    <div class="record-dialog-actions">
+      <button class="btn-secondary" onclick="discardRecording()">Discard</button>
+      <button class="btn-primary" onclick="confirmSaveRecording()" style="padding:0.6rem 1.5rem;font-size:0.8rem;">Download</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

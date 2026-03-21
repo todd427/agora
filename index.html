@@ -67,6 +67,44 @@
     .view { display: none; min-height: 100vh; flex-direction: column; }
     .view.active { display: flex; }
 
+    /* PROGRESSIVE DISCLOSURE */
+    #step-model { padding: 0.9rem 1.25rem; max-width: 1280px; width: 100%; margin: 0 auto; }
+    #step-setup { display: none; }
+    body.state-setup #step-setup, body.state-debating #step-setup { display: block; }
+    #step-debate { display: none; }
+    body.state-debating #step-debate { display: flex; flex-direction: column; min-height: 80vh; }
+
+    .disclosure-section { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.4s ease; }
+    .disclosure-section.collapsed { grid-template-rows: 0fr; }
+    .disclosure-inner { overflow: hidden; min-height: 0; }
+
+    .setup-summary-bar {
+      display: none; align-items: center; gap: 0.75rem; padding: 0.6rem 1rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+      cursor: pointer; user-select: none; transition: background 0.15s;
+      max-width: 1280px; width: 100%; margin: 0 auto 0.5rem;
+    }
+    .setup-summary-bar:hover { background: var(--surface-2); }
+    body.state-debating .setup-summary-bar { display: flex; }
+    .summary-question { font-family: 'Crimson Pro', serif; font-style: italic; font-size: 0.95rem; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .summary-personas { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
+    .summary-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .summary-mode { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; flex-shrink: 0; }
+    .summary-chevron { font-size: 0.7rem; color: var(--text-dim); transition: transform 0.25s; flex-shrink: 0; }
+    .disclosure-section:not(.collapsed) ~ .setup-summary-bar .summary-chevron,
+    .setup-summary-bar.expanded .summary-chevron { transform: rotate(90deg); }
+
+    .disclosure-inner.readonly { pointer-events: none; opacity: 0.55; }
+
+    #step-setup.fade-in { animation: fadeUp 0.35s ease-out; }
+
+    .debate-controls-bar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0.65rem 1.2rem; display: flex; align-items: center;
+      justify-content: space-between; gap: 0.8rem; flex-wrap: wrap;
+    }
+
     /* HEADER */
     .agora-header {
       text-align: center; padding: 0.75rem 1rem 0.6rem;
@@ -104,23 +142,21 @@
     .rule span { font-size: 0.6rem; }
 
     /* SETUP — viewport-fit two-column layout */
-    #view-setup { background: var(--bg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    #view-setup { background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; overflow-y: auto; }
     .setup-body {
-      flex: 1; width: 100%; max-width: 1280px; margin: 0 auto;
-      padding: 0.9rem 1.25rem 0; min-height: 0;
+      width: 100%; max-width: 1280px; margin: 0 auto;
+      padding: 0.9rem 1.25rem 0;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      grid-template-rows: auto minmax(0,1fr) auto;
+      grid-template-rows: auto auto;
       grid-template-areas:
-        "gpu  gpu"
         "left right"
         "foot foot";
       gap: 0 1.5rem;
       align-items: start;
     }
-    #gpu-warning { grid-area: gpu; margin-bottom: 0.5rem; }
-    .setup-col-left  { grid-area: left;  display: flex; flex-direction: column; gap: 0; min-height: 0; max-height: 100%; overflow-y: auto; padding-right: 0.5rem; padding-bottom: 0.75rem; align-self: stretch; }
-    .setup-col-right { grid-area: right; display: flex; flex-direction: column; gap: 0; min-height: 0; max-height: 100%; overflow-y: auto; padding-left: 0.5rem;  padding-bottom: 0.75rem; align-self: stretch; }
+    .setup-col-left  { grid-area: left;  display: flex; flex-direction: column; gap: 0; padding-right: 0.5rem; padding-bottom: 0.75rem; }
+    .setup-col-right { grid-area: right; display: flex; flex-direction: column; gap: 0; padding-left: 0.5rem;  padding-bottom: 0.75rem; }
     .setup-footer { grid-area: foot; border-top: 1px solid var(--border); padding: 0.7rem 0; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; background: var(--bg); }
     /* Scrollbars for columns */
     .setup-col-left::-webkit-scrollbar, .setup-col-right::-webkit-scrollbar { width: 4px; }
@@ -282,17 +318,15 @@
     .gpu-warning { display: none; background: rgba(130,100,20,0.1); border: 1px solid var(--gold-dim); border-radius: 4px; padding: 0.65rem 0.85rem; font-size: 0.83rem; color: var(--gold); margin-bottom: 0.85rem; }
     .gpu-warning.visible { display: block; }
 
-    /* DEBATE VIEW */
-    #view-debate { background: var(--bg); }
-    .debate-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.65rem 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+    /* DEBATE AREA */
     .debate-wordmark { font-family: 'Cinzel', serif; font-size: 1.2rem; font-weight: 700; letter-spacing: 0.25em; color: var(--gold); flex-shrink: 0; }
     .debate-info { display: flex; flex-direction: column; gap: 0.08rem; flex: 1; min-width: 0; }
     .debate-question { font-style: italic; font-size: 0.9rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .debate-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.63rem; color: var(--text-muted); }
     .debate-actions { display: flex; gap: 0.38rem; flex-wrap: wrap; flex-shrink: 0; }
 
-    .debate-body { flex: 1; display: flex; flex-direction: column; max-width: 880px; width: 100%; margin: 0 auto; padding: 1.2rem 1.2rem 0; min-height: 0; }
-    .transcript-scroll { flex: 1; overflow-y: auto; padding-bottom: 1.2rem; }
+    .debate-body { display: flex; flex-direction: column; max-width: 880px; width: 100%; margin: 0 auto; padding: 1.2rem 1.2rem 0; }
+    .transcript-scroll { padding-bottom: 1.2rem; }
 
     /* TURNS */
     .turn { margin-bottom: 1.3rem; animation: fadeUp 0.22s ease-out; }
@@ -431,12 +465,12 @@
     @media(max-width:900px){
       .setup-body {
         grid-template-columns: 1fr;
-        grid-template-areas: "gpu" "left" "right" "foot";
-        height: auto; overflow: visible;
+        grid-template-areas: "left" "right" "foot";
       }
-      #view-setup { height: auto; overflow: auto; }
-      .setup-col-left, .setup-col-right { overflow: visible; padding: 0; }
+      .setup-col-left, .setup-col-right { padding: 0; }
       .persona-collections { max-height: 40vh; overflow-y: auto; }
+      .debate-controls-bar { gap: 0.4rem; }
+      .debate-controls-bar .debate-info { display: none; }
     }
     @media(max-width:620px){
       .agora-logotype{font-size:1.75rem} .options-grid{grid-template-columns:1fr}
@@ -461,8 +495,35 @@
     </div>
   </header>
 
-  <main class="setup-body">
+  <!-- STEP 1: MODEL LOADING — always visible -->
+  <section id="step-model">
     <div id="gpu-warning" class="gpu-warning">⚠ WebGPU required. Use Chrome 113+, Edge 113+, or Safari 18+.</div>
+    <section class="setup-section">
+      <p class="section-title">Language Model</p>
+      <div class="model-status"><div id="status-dot" class="status-dot"></div><span id="status-text">No model loaded.</span></div>
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-label" id="progress-label"></div>
+      </div>
+      <div class="model-controls" style="margin-top:0.42rem;">
+        <select id="model-select"><option value="">Loading model list…</option></select>
+        <button class="btn-primary" id="btn-load" onclick="loadModel()">Load</button>
+      </div>
+    </section>
+  </section>
+
+  <!-- STEP 2: DEBATE SETUP — revealed after model loads -->
+  <section id="step-setup">
+    <div class="setup-summary-bar" id="setup-summary-bar" onclick="toggleSetupDisclosure()">
+      <span class="summary-question" id="summary-question"></span>
+      <span class="summary-personas" id="summary-personas"></span>
+      <span class="summary-mode" id="summary-mode"></span>
+      <span class="summary-chevron">▶</span>
+    </div>
+    <div class="disclosure-section" id="disclosure-section">
+      <div class="disclosure-inner" id="disclosure-inner">
+
+  <main class="setup-body">
 
     <!-- LEFT COLUMN: Question + Participants -->
     <div class="setup-col-left">
@@ -488,23 +549,8 @@
 
     </div>
 
-    <!-- RIGHT COLUMN: Model + Mode + Options + Saved -->
+    <!-- RIGHT COLUMN: Mode + Options + Saved -->
     <div class="setup-col-right">
-
-      <section class="setup-section">
-        <p class="section-title">Language Model</p>
-        <div class="model-status"><div id="status-dot" class="status-dot"></div><span id="status-text">No model loaded.</span></div>
-        <div class="progress-wrap" id="progress-wrap">
-          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-          <div class="progress-label" id="progress-label"></div>
-        </div>
-        <div class="model-controls" style="margin-top:0.42rem;">
-          <select id="model-select"><option value="">Loading model list…</option></select>
-          <button class="btn-primary" id="btn-load" onclick="loadModel()">Load</button>
-        </div>
-      </section>
-
-      <div class="rule"><span>✦</span></div>
 
       <section class="setup-section">
         <p class="section-title">Debate Mode</p>
@@ -573,47 +619,52 @@
     </div>
 
   </main>
-</div>
 
-<!-- ══ DEBATE VIEW ══ -->
-<div id="view-debate" class="view">
-  <div class="debate-header">
-    <div class="debate-wordmark">AGORA</div>
-    <div class="debate-info">
-      <div class="debate-question" id="debate-question-display"></div>
-      <div class="debate-meta" id="debate-meta-display"></div>
-    </div>
-    <div class="debate-actions">
-      <button class="btn-secondary" id="btn-pause" onclick="togglePause()">Pause</button>
-      <button class="btn-record" id="btn-record" onclick="toggleRecord()" title="Record tab audio (Chrome: share tab with audio enabled)">
-        <span class="rec-dot"></span><span id="rec-label">Record</span>
-      </button>
-      <button class="btn-secondary" id="btn-end-debate" onclick="endDebate()">End</button>
-      <button class="btn-secondary" id="btn-view-transcript" onclick="viewTranscript()" style="display:none;">Transcript</button>
-      <button class="btn-secondary" onclick="newDebate()">New</button>
-    </div>
-  </div>
-  <div class="debate-body">
-    <div class="transcript-scroll" id="transcript-scroll">
-      <div id="turns-container"></div>
-      <div class="typing-indicator" id="typing-indicator">
-        <div class="typing-dots"><span></span><span></span><span></span></div>
-        <span id="typing-label">Composing…</span>
+      </div><!-- .disclosure-inner -->
+    </div><!-- .disclosure-section -->
+  </section><!-- #step-setup -->
+
+  <!-- STEP 3: DEBATE — revealed when debate starts -->
+  <section id="step-debate">
+    <div class="debate-controls-bar">
+      <div class="debate-wordmark">AGORA</div>
+      <div class="debate-info">
+        <div class="debate-question" id="debate-question-display"></div>
+        <div class="debate-meta" id="debate-meta-display"></div>
+      </div>
+      <div class="debate-actions">
+        <button class="btn-secondary" id="btn-pause" onclick="togglePause()">Pause</button>
+        <button class="btn-record" id="btn-record" onclick="toggleRecord()" title="Record tab audio (Chrome: share tab with audio enabled)">
+          <span class="rec-dot"></span><span id="rec-label">Record</span>
+        </button>
+        <button class="btn-secondary" id="btn-end-debate" onclick="endDebate()">End</button>
+        <button class="btn-secondary" id="btn-view-transcript" onclick="viewTranscript()" style="display:none;">Transcript</button>
+        <button class="btn-secondary" onclick="newDebate()">New</button>
       </div>
     </div>
-  </div>
-  <div class="intervention-area">
-    <span class="intervention-label">Audience Intervention</span>
-    <div class="intervention-row">
-      <textarea class="intervention-input" id="intervention-input" rows="2" placeholder="Pose a follow-up or direct a persona to a specific point…" onkeydown="interventionKeydown(event)"></textarea>
-      <button class="btn-secondary" id="btn-intervene" onclick="submitIntervention()">Send</button>
+    <div class="debate-body">
+      <div class="transcript-scroll" id="transcript-scroll">
+        <div id="turns-container"></div>
+        <div class="typing-indicator" id="typing-indicator">
+          <div class="typing-dots"><span></span><span></span><span></span></div>
+          <span id="typing-label">Composing…</span>
+        </div>
+      </div>
     </div>
-  </div>
-  <div class="playback-bar" id="playback-bar">
-    <span class="playback-label">▶ REPLAY</span>
-    <audio class="playback-audio" id="playback-audio" controls></audio>
-    <button class="playback-close" onclick="closePlayback()" title="Close">✕</button>
-  </div>
+    <div class="intervention-area">
+      <span class="intervention-label">Audience Intervention</span>
+      <div class="intervention-row">
+        <textarea class="intervention-input" id="intervention-input" rows="2" placeholder="Pose a follow-up or direct a persona to a specific point…" onkeydown="interventionKeydown(event)"></textarea>
+        <button class="btn-secondary" id="btn-intervene" onclick="submitIntervention()">Send</button>
+      </div>
+    </div>
+    <div class="playback-bar" id="playback-bar">
+      <span class="playback-label">▶ REPLAY</span>
+      <audio class="playback-audio" id="playback-audio" controls></audio>
+      <button class="playback-close" onclick="closePlayback()" title="Close">✕</button>
+    </div>
+  </section>
+
 </div>
 
 <!-- ══ TRANSCRIPT VIEW ══ -->
@@ -632,7 +683,7 @@
   </header>
   <main class="transcript-body">
     <div class="transcript-controls">
-      <button class="btn-secondary" onclick="showView('view-debate')">← Return</button>
+      <button class="btn-secondary" onclick="returnToDebate()">← Return</button>
       <button class="btn-secondary" onclick="exportPlainText()">Export Text</button>
       <button class="btn-secondary" id="btn-copy" onclick="copyTranscript()">Copy</button>
       <button class="btn-secondary" onclick="newDebate()">New Debate</button>
@@ -649,67 +700,25 @@
 
 import * as webllm from "https://esm.run/@mlc-ai/web-llm@0.2.79";
 
-// Approximate VRAM for common model families (GB)
-const MODEL_SIZES = {
-  'TinyLlama-1.1B': '~0.7 GB', 'SmolLM2-360M': '~0.3 GB', 'SmolLM2-1.7B': '~1 GB',
-  'Llama-3.2-1B': '~1 GB',    'Llama-3.2-3B': '~2 GB',    'Llama-3.1-8B': '~5 GB',
-  'Llama-3.3-70B': '~40 GB',  'Llama-3.1-70B': '~40 GB',
-  'Hermes-3-Llama-3.1-8B': '~5 GB',  'Hermes-2-Pro-Llama-3-8B': '~5 GB',
-  'Hermes-2-Theta-Llama-3-8B': '~5 GB', 'Hermes-2-Pro-Mistral-7B': '~4 GB',
-  'Phi-3.5-mini': '~2.5 GB',  'Phi-3-mini': '~2 GB',  'Phi-4-mini': '~3 GB',
-  'Mistral-7B': '~4 GB',      'Mistral-Nemo': '~7 GB',
-  'gemma-2-2b': '~2 GB',      'gemma-2-9b': '~6 GB',   'gemma-2-27b': '~16 GB',
-  'Qwen2.5-0.5B': '~0.4 GB',  'Qwen2.5-1.5B': '~1 GB', 'Qwen2.5-3B': '~2 GB',
-  'Qwen2.5-7B': '~5 GB',      'Qwen2.5-14B': '~9 GB',  'Qwen2.5-32B': '~20 GB',
-  'Qwen2-0.5B': '~0.4 GB',    'Qwen2-1.5B': '~1 GB',   'Qwen2-7B': '~5 GB',
-  'stablelm-2-zephyr-1_6b': '~1 GB', 'RedPajama-INCITE-Chat-3B': '~2 GB',
-  'DeepSeek-R1-Distill-Llama-8B': '~5 GB', 'DeepSeek-R1-Distill-Qwen-7B': '~5 GB',
-};
-
-function getSizeHint(modelId) {
-  for (const [key, size] of Object.entries(MODEL_SIZES)) {
-    if (modelId.includes(key)) return size;
-  }
-  return '';
-}
+// Curated model list — 5 models across three tiers (q4f32_1 for broad GPU compat)
+const MODELS = [
+  { id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC',    label: 'Llama 3.2 1B',  size: '~1 GB',  note: 'Fastest' },
+  { id: 'Llama-3.2-3B-Instruct-q4f32_1-MLC',     label: 'Llama 3.2 3B',  size: '~2 GB',  note: 'Best small' },
+  { id: 'Phi-3.5-mini-instruct-q4f32_1-MLC',      label: 'Phi 3.5 Mini',  size: '~4 GB',  note: 'Good' },
+  { id: 'Llama-3.1-8B-Instruct-q4f32_1-MLC',      label: 'Llama 3.1 8B',  size: '~5 GB',  note: 'Better' },
+  { id: 'Hermes-3-Llama-3.1-8B-q4f32_1-MLC',      label: 'Hermes 3 8B',   size: '~5 GB',  note: 'Best for personas', default: true },
+];
 
 function populateModelSelect() {
   const sel = document.getElementById('model-select');
-  try {
-    const all = webllm.prebuiltAppConfig.model_list;
-    // Filter: only q4f16_1 (best WebGPU quant), skip -1k context variants and empty/wasm
-    const filtered = all.filter(m =>
-      m.model_id.includes('q4f16_1') &&
-      !m.model_id.endsWith('-1k') &&
-      !m.model_id.includes('q4f16_1-MLC-1k')
-    );
-    // Sort: recommended first, then by rough family
-    const preferred = 'Hermes-3-Llama-3.1-8B-q4f16_1-MLC';
-    filtered.sort((a, b) => {
-      if (a.model_id === preferred) return -1;
-      if (b.model_id === preferred) return 1;
-      return a.model_id.localeCompare(b.model_id);
-    });
-    sel.innerHTML = '';
-    filtered.forEach(m => {
-      const size = getSizeHint(m.model_id);
-      const label = m.model_id
-        .replace('-q4f16_1-MLC', '')
-        .replace(/-MLC$/, '');
-      const rec = m.model_id === preferred ? ' ★ Recommended' : '';
-      const opt = document.createElement('option');
-      opt.value = m.model_id;
-      opt.textContent = label + (size ? `  (${size})` : '') + rec;
-      if (m.model_id === preferred) opt.selected = true;
-      sel.appendChild(opt);
-    });
-    if (!filtered.length) {
-      sel.innerHTML = '<option value="">No models found — check WebLLM version</option>';
-    }
-  } catch(e) {
-    sel.innerHTML = '<option value="Hermes-3-Llama-3.1-8B-q4f16_1-MLC">Hermes 3 Llama 8B (fallback)</option>';
-    console.warn('Could not load model list:', e);
-  }
+  sel.innerHTML = '';
+  MODELS.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = `${m.label} · ${m.size} · ${m.note}`;
+    if (m.default) opt.selected = true;
+    sel.appendChild(opt);
+  });
 }
 
 // ── PERSONAS ─────────────────────────────────────────────────
@@ -1056,13 +1065,14 @@ async function init() {
   setTheme(theme);
   populateModelSelect();
   renderSavedList();
-  if (!navigator.gpu) { document.getElementById('gpu-warning').classList.add('visible'); document.getElementById('btn-load').disabled = true; }
+  if (!navigator.gpu) { document.getElementById('gpu-warning').classList.add('visible'); }
   buildPersonaGrid();
   buildPresets();
   const saved = localStorage.getItem('agora_personas');
   if (saved) { try { JSON.parse(saved).forEach(k => { if (PERSONAS[k]) togglePersona(k, true); }); } catch{} }
   loadVoices();
   if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+  updateAppState('loading');
 }
 
 // ── VOICES ────────────────────────────────────────────────────
@@ -1298,6 +1308,65 @@ function updateHotSeatSelect() {
   if (prev && selectedPersonas.includes(prev)) sel.value = prev;
 }
 
+// ── APP STATE ─────────────────────────────────────────────────
+let appState = 'loading';
+function updateAppState(state) {
+  appState = state;
+  document.body.className = document.body.className.replace(/\bstate-\w+/g, '').trim() + ' state-' + state;
+  const disclosure = document.getElementById('disclosure-section');
+  const inner = document.getElementById('disclosure-inner');
+  const stepSetup = document.getElementById('step-setup');
+
+  if (state === 'loading') {
+    disclosure.classList.remove('collapsed');
+    inner.classList.remove('readonly');
+  } else if (state === 'setup') {
+    disclosure.classList.remove('collapsed');
+    inner.classList.remove('readonly');
+    stepSetup.classList.add('fade-in');
+    setTimeout(() => stepSetup.classList.remove('fade-in'), 400);
+  } else if (state === 'debating') {
+    disclosure.classList.add('collapsed');
+    inner.classList.remove('readonly');
+    populateSummaryBar();
+    // Scroll to debate area
+    setTimeout(() => {
+      document.getElementById('step-debate').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+}
+
+function populateSummaryBar() {
+  const q = document.getElementById('question-input').value.trim();
+  document.getElementById('summary-question').textContent = q ? `"${q}"` : '';
+  const dotsEl = document.getElementById('summary-personas');
+  dotsEl.innerHTML = currentPersonas.map(k => {
+    const p = PERSONAS[k];
+    return `<span class="summary-dot" style="background:${p.color}" title="${p.name}"></span>`;
+  }).join('');
+  const modeLabels = { open: 'Open', formal: 'Formal', hotseat: 'Hot Seat' };
+  document.getElementById('summary-mode').textContent = modeLabels[currentMode] || '';
+}
+
+window.toggleSetupDisclosure = () => {
+  const disclosure = document.getElementById('disclosure-section');
+  const inner = document.getElementById('disclosure-inner');
+  const bar = document.getElementById('setup-summary-bar');
+  const isCollapsed = disclosure.classList.toggle('collapsed');
+  bar.classList.toggle('expanded', !isCollapsed);
+  // Read-only when expanded during debate
+  if (appState === 'debating') {
+    inner.classList.toggle('readonly', !isCollapsed);
+  }
+};
+
+window.returnToDebate = () => {
+  showView('view-setup');
+  if (debateActive) {
+    updateAppState('debating');
+  }
+};
+
 // ── REPLY LENGTH ──────────────────────────────────────────────
 window.onLimitToggle = () => {
   const on = document.getElementById('toggle-limit').checked;
@@ -1323,8 +1392,10 @@ window.loadModel = async () => {
     engine.setInitProgressCallback(r => { st.textContent = r.text||'Loading…'; pf.style.width=(r.progress*100).toFixed(0)+'%'; pl.textContent=(r.progress*100).toFixed(0)+'%'; });
     await engine.reload(modelId);
     modelLoaded = true; dot.className = 'status-dot ready'; document.getElementById('btn-begin').disabled = false;
-    st.textContent = modelId.split('-').slice(0,3).join(' ') + ' — ready'; pf.style.width='100%'; pl.textContent='Ready';
+    const modelLabel = MODELS.find(m => m.id === modelId)?.label || modelId;
+    st.textContent = modelLabel + ' — ready'; pf.style.width='100%'; pl.textContent='Ready';
     btn.textContent = 'Reload'; btn.disabled = false;
+    if (appState === 'loading') updateAppState('setup');
   } catch(e) {
     dot.className = 'status-dot error'; st.textContent = 'Error: '+e.message; btn.textContent = 'Retry'; btn.disabled = false;
   }
@@ -1355,7 +1426,7 @@ window.beginDebate = async () => {
   document.getElementById('btn-pause').textContent = 'Pause'; document.getElementById('btn-pause').disabled = false;
   document.getElementById('btn-end-debate').disabled = false;
   document.getElementById('intervention-input').disabled = false; document.getElementById('btn-intervene').disabled = false;
-  updateDebateMeta(); showView('view-debate');
+  updateDebateMeta(); updateAppState('debating');
   await runNextTurn();
 };
 
@@ -1460,7 +1531,7 @@ window.endDebate = () => {
   document.getElementById('btn-view-transcript').style.display='inline-block';
   ['intervention-input','btn-intervene','btn-pause','btn-end-debate'].forEach(id=>{document.getElementById(id).disabled=true;});
 };
-window.newDebate = () => { debateActive=false; debatePaused=false; debateRunning=false; speechSynthesis.cancel(); if(isRecording) stopRecording(); closePlayback(); showView('view-setup'); };
+window.newDebate = () => { debateActive=false; debatePaused=false; debateRunning=false; speechSynthesis.cancel(); if(isRecording) stopRecording(); closePlayback(); showView('view-setup'); updateAppState('setup'); window.scrollTo({top:0,behavior:'smooth'}); };
 
 // ── INTERVENTION ──────────────────────────────────────────────
 window.submitIntervention = async () => {
@@ -1493,7 +1564,10 @@ function appendSystemMessage(text,cls='system-msg'){
   const el=document.createElement('div'); el.className=cls; el.textContent=text;
   document.getElementById('turns-container').appendChild(el); scrollToBottom();
 }
-function scrollToBottom(){ const s=document.getElementById('transcript-scroll'); s.scrollTop=s.scrollHeight; }
+function scrollToBottom(){
+  const ti = document.getElementById('typing-indicator');
+  if (ti) ti.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
 // ── TRANSCRIPT ────────────────────────────────────────────────

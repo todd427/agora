@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Delphic Oracle · Agora</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Pro:wght@400;500;700&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  --stone:#DCE4DF; --slab:#CBD6D0; --ink:#1C2829; --dim:#52625F;
+  --bronze:#7C4F12; --verdigris:#256158; --line:#A9B8B1; --field:#EEF3F0; --bad:#8A2F3C;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --stone:#131C1C; --slab:#1B2727; --ink:#DDE6E1; --dim:#93A6A1;
+    --bronze:#D6A55C; --verdigris:#6FC2B4; --line:#34494A; --field:#0F1717; --bad:#E58A97;
+  }
+}
+:root[data-theme="dark"]{
+  --stone:#131C1C; --slab:#1B2727; --ink:#DDE6E1; --dim:#93A6A1;
+  --bronze:#D6A55C; --verdigris:#6FC2B4; --line:#34494A; --field:#0F1717; --bad:#E58A97;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--stone);color:var(--ink);
+  font-family:"Crimson Pro",Georgia,"Times New Roman",serif;font-size:19px;line-height:1.5}
+main{max-width:48rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+nav{margin-bottom:1.5rem}
+nav a{color:var(--verdigris)}
+h1{font-family:"Cinzel",Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(1.9rem,6vw,3rem);
+  letter-spacing:.04em;margin:0 0 .25rem;line-height:1.1}
+h2{font-family:"Cinzel",Georgia,serif;font-weight:400;font-size:1.25rem;margin:0 0 .5rem}
+.lede{color:var(--dim);margin:0 0 1.5rem;max-width:38rem}
+input,button,select{font:inherit;color:inherit}
+input[type=text],select{background:var(--field);border:1px solid var(--line);border-radius:3px;padding:.55rem .7rem}
+button{background:var(--verdigris);color:var(--stone);border:0;border-radius:3px;padding:.6rem 1.1rem;font-weight:700;cursor:pointer}
+button.quiet{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+
+.engine{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;padding:.9rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:1.5rem}
+.engine select{flex:1 1 14rem;min-width:0}
+.bar{flex:1 1 100%;height:.35rem;background:var(--slab);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--bronze);transition:width .2s}
+.engine p{flex:1 1 100%;margin:0;color:var(--dim);font-size:.95rem;min-height:1.3rem}
+.engine p.err{color:var(--bad)}
+
+.ask{display:flex;gap:.6rem;flex-wrap:wrap}
+.ask input{flex:1 1 16rem;min-width:0}
+.chorus{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;margin:1.4rem 0 0;padding:0;list-style:none}
+.chorus li{display:flex;align-items:center;gap:.4rem;color:var(--dim);padding-bottom:.15rem;border-bottom:2px solid transparent}
+.chorus li.speaking{color:var(--ink);border-bottom-color:var(--c)}
+.dot{width:.7rem;height:.7rem;border-radius:50%;background:var(--c);flex:none}
+
+.tripod{margin:1rem 0 0;background:var(--slab);border-top:3px double var(--line);border-bottom:3px double var(--line);
+  padding:2rem 1.25rem;min-height:11rem}
+.q{color:var(--dim);margin:0 0 1rem;font-style:italic}
+.answer{font-family:"Cinzel",Georgia,serif;font-size:clamp(1.4rem,4.2vw,2.1rem);line-height:1.6;margin:0}
+.w{border-bottom:3px solid var(--c);padding-bottom:.05em}
+.answer .w.new{animation:rise .3s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(.25em)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.answer .w.new{animation:none}}
+.empty{color:var(--dim);margin:0}
+.status{min-height:1.5rem;margin:.6rem 0 0;color:var(--dim)}
+.status.err{color:var(--bad)}
+
+details{margin-top:2rem;border-top:1px solid var(--line);padding-top:1rem}
+summary{cursor:pointer;font-weight:700}
+.coll{margin-top:1rem}
+.coll h3{font-size:1rem;margin:0 0 .35rem;color:var(--dim);font-weight:500}
+.picks{display:flex;flex-wrap:wrap;gap:.4rem}
+.pick{display:flex;align-items:center;gap:.4rem;background:transparent;color:var(--ink);border:1px solid var(--line);
+  font-weight:500;padding:.3rem .65rem}
+.pick[aria-pressed="true"]{background:var(--field);border-color:var(--c);box-shadow:inset 0 -3px 0 var(--c)}
+.pick .ord{color:var(--dim);font-size:.85rem;min-width:.6rem}
+.opts{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;margin-top:1.2rem}
+.opts label{display:flex;align-items:center;gap:.4rem}
+
+.past{margin-top:2.5rem}
+.past article{border-top:1px solid var(--line);padding:.8rem 0}
+.past p{margin:0}
+.past .pa{font-family:"Cinzel",Georgia,serif;font-size:1.05rem;line-height:1.7}
+.past .w{border-bottom-width:2px}
+footer{margin-top:3rem;color:var(--dim);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="../">Back to the Agora debates</a></nav>
+  <h1>The Delphic Oracle</h1>
+  <p class="lede">Ask anything. The chorus answers as one voice, one word each in turn, and nobody knows where the sentence is going. The model runs in this browser tab on your GPU; nothing leaves the machine.</p>
+
+  <div class="engine">
+    <select id="model" aria-label="Model"></select>
+    <button id="load">Load model</button>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <p id="engineMsg">Choose a model and load it. A model already downloaded for the debates loads from the browser cache.</p>
+  </div>
+
+  <div class="ask">
+    <input id="q" type="text" maxlength="300" placeholder="What should I do about the leaking roof?" aria-label="Your question">
+    <button id="go" disabled>Ask the oracle</button>
+    <button id="stop" class="quiet" hidden>Stop</button>
+  </div>
+
+  <ul class="chorus" id="chorus" aria-label="The chorus, in speaking order"></ul>
+
+  <section class="tripod" aria-live="polite">
+    <p class="q" id="shownQ" hidden></p>
+    <p class="answer" id="answer" hidden></p>
+    <p class="empty" id="empty">The oracle is silent. Load a model, then ask a question.</p>
+  </section>
+  <p class="status" id="status"></p>
+
+  <details id="chooser">
+    <summary>Choose the chorus</summary>
+    <div id="library"></div>
+    <div class="opts">
+      <label>Longest answer
+        <select id="max">
+          <option value="12">12 words</option>
+          <option value="18" selected>18 words</option>
+          <option value="26">26 words</option>
+          <option value="40">40 words</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="speak"> Speak the finished answer aloud</label>
+      <button id="reset" class="quiet">Restore the original chorus</button>
+    </div>
+  </details>
+
+  <section class="past" id="past" hidden>
+    <h2>Earlier pronouncements</h2>
+    <div id="pastList"></div>
+  </section>
+
+  <footer>Runs on WebLLM and WebGPU. Needs Chrome 113+, Edge 113+ or Safari 18+.</footer>
+</main>
+
+<script type="module">
+import * as webllm from "https://esm.run/@mlc-ai/web-llm@0.2.79";
+
+// Same model list as the debate page. Default here is the 3B: the oracle makes one generation per word, so speed matters more than depth.
+const MODELS = [
+  { id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC', label: 'Llama 3.2 1B', size: '~1 GB', note: 'Fastest, least obedient' },
+  { id: 'Llama-3.2-3B-Instruct-q4f32_1-MLC', label: 'Llama 3.2 3B', size: '~2 GB', note: 'Good balance', default: true },
+  { id: 'Phi-3.5-mini-instruct-q4f32_1-MLC',  label: 'Phi 3.5 Mini', size: '~4 GB', note: 'Good' },
+  { id: 'Llama-3.1-8B-Instruct-q4f32_1-MLC',  label: 'Llama 3.1 8B', size: '~5 GB', note: 'Better' },
+  { id: 'Hermes-3-Llama-3.1-8B-q4f32_1-MLC',  label: 'Hermes 3 8B',  size: '~5 GB', note: 'Best for personas' },
+];
+
+// The debate page's persona roster (same keys, names, collections, colours). The character notes are
+// one-line condensations: a voice only ever chooses a single word, so a long prompt is wasted prompt-eval.
+// Duplicated here for now; to be replaced by a shared personas module.
+const P = {
+  socrates:    {name:'Socrates',              color:'#C4A35A', note:'answers with questions and irony; presses for definitions; claims to know nothing'},
+  verdant:     {name:'Verdant the Frog',      color:'#5A9E6F', note:'a contemplative frog philosopher; patient; reaches for the pond, the seasons, the fly not caught'},
+  caesar:      {name:'Julius Caesar',         color:'#C4614A', note:'supremely confident general and dictator; strategic, pragmatic, decisive'},
+  churchill:   {name:'Winston Churchill',     color:'#4A7BB5', note:'rhythmic, combative, grand; built for the ages, with crushing wit'},
+  franklin:    {name:'Benjamin Franklin',     color:'#B5923C', note:'the most practical of philosophers; thrifty, aphoristic, sceptical of metaphysics'},
+  kennedy:     {name:'John F. Kennedy',       color:'#4A7A9B', note:'elegant, witty, idealistic; speaks with the weight of history'},
+  roosevelt:   {name:'Franklin D. Roosevelt', color:'#7A6B4A', note:'patrician but warm; reassuring, plain-spoken, on the side of the common person'},
+  napoleon:    {name:'Napoleon Bonaparte',    color:'#8B5E3C', note:'thinks in systems: law, logistics, tactics, empire; fast and ambitious'},
+  shakespeare: {name:'William Shakespeare',   color:'#9E6B4A', note:'knows human nature intimately; rich imagery; the interior life'},
+  dickens:     {name:'Charles Dickens',       color:'#7B9EC4', note:'the particular detail that reveals the whole system; angry about poverty'},
+  hugo:        {name:'Victor Hugo',           color:'#C4824A', note:'grand Romantic; liberty, progress and the dignity of the poor'},
+  holmes:      {name:'Oliver Wendell Holmes', color:'#4A9E8F', note:'legal pragmatist; elegant precision; experience over logic; no patience for nonsense'},
+  darrow:      {name:'Clarence Darrow',       color:'#9E5A9E', note:'weary, humane defence attorney and determinist; every sentence a closing argument'},
+  darwin:      {name:'Charles Darwin',        color:'#6B9E5A', note:'careful, humble naturalist; qualifies everything; defers to evidence'},
+  curie:       {name:'Marie Curie',           color:'#5A6B9E', note:'rigorous, direct physicist; impatient with imprecision'},
+  turing:      {name:'Alan Turing',           color:'#9E5A6B', note:'precise logical mind; strips away assumption; dry, unexpected wit'},
+  aristophanes:{name:'Aristophanes',          color:'#C4B04A', note:'bawdy, irreverent Athenian satirist; laughter as a weapon'},
+  wilde:       {name:'Oscar Wilde',           color:'#9E6B9E', note:'epigram and paradox; art for its own sake; never earnest'},
+  twain:       {name:'Mark Twain',            color:'#B5774A', note:'plain language hiding sharp moral clarity; contempt for pretension'},
+  groucho:     {name:'Groucho Marx',          color:'#8A8A7A', note:'fast, absurd, deflating; treats the literal-minded as prey'},
+  connolly:    {name:'Billy Connolly',        color:'#C44A6B', note:'warm, profane Glaswegian; from profound to ridiculous in one breath'},
+};
+const COLLECTIONS = [
+  {name:'Philosophers', keys:['socrates','verdant']},
+  {name:'Statesmen',    keys:['caesar','churchill','franklin','kennedy','roosevelt','napoleon']},
+  {name:'Writers',      keys:['shakespeare','dickens','hugo']},
+  {name:'Legal Minds',  keys:['holmes','darrow']},
+  {name:'Scientists',   keys:['darwin','curie','turing']},
+  {name:'Comedians',    keys:['aristophanes','wilde','twain','groucho','connolly']},
+];
+const DEFAULT_CHORUS = ['socrates','churchill','curie','wilde','groucho'];
+const MIN_VOICES = 2, MAX_VOICES = 7, MIN_WORDS = 5;
+const K = { chorus:'agora_oracle_chorus', model:'agora_oracle_model', max:'agora_oracle_max', speak:'agora_oracle_speak' };
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} },
+};
+
+let chorus = store.get(K.chorus, DEFAULT_CHORUS).filter(k => P[k]);
+if (chorus.length < MIN_VOICES) chorus = [...DEFAULT_CHORUS];
+let engine = null, loadedModel = null, loading = false, running = false, halt = false;
+const past = [];
+
+// ---------- engine ----------
+const modelSel = $('model');
+for (const m of MODELS) {
+  const o = document.createElement('option');
+  o.value = m.id; o.textContent = `${m.label} (${m.size}), ${m.note}`;
+  modelSel.append(o);
+}
+modelSel.value = store.get(K.model, MODELS.find(m => m.default).id);
+if (!modelSel.value) modelSel.value = MODELS.find(m => m.default).id;
+
+function engineMsg(t, err){ const p = $('engineMsg'); p.textContent = t; p.className = err ? 'err' : ''; }
+function refresh(){
+  $('load').disabled = loading || running || loadedModel === modelSel.value;
+  $('load').textContent = loadedModel && loadedModel !== modelSel.value ? 'Switch model' : 'Load model';
+  modelSel.disabled = loading || running;
+  $('go').disabled = !loadedModel || loading || running;
+  $('stop').hidden = !running;
+  $('reset').disabled = running;
+  document.querySelectorAll('.pick').forEach(b => b.disabled = running);
+}
+modelSel.onchange = () => { store.set(K.model, modelSel.value); refresh(); };
+
+$('load').onclick = async () => {
+  if (!navigator.gpu) { engineMsg('This browser has no WebGPU. Use Chrome 113+, Edge 113+ or Safari 18+.', true); return; }
+  loading = true; refresh();
+  const id = modelSel.value;
+  $('bar').style.width = '0';
+  try {
+    if (!engine) engine = new webllm.MLCEngine();
+    engine.setInitProgressCallback(r => {
+      $('bar').style.width = Math.round((r.progress || 0) * 100) + '%';
+      engineMsg(r.text || 'Loading…');
+    });
+    await engine.reload(id);
+    loadedModel = id;
+    $('bar').style.width = '100%';
+    engineMsg(MODELS.find(m => m.id === id).label + ' is loaded. Ask away.');
+    $('empty').textContent = 'The oracle is silent. Ask a question above.';
+  } catch (e) {
+    loadedModel = null;
+    engineMsg('The model failed to load: ' + (e && e.message ? e.message : e) + ' Try a smaller model, or close other GPU-heavy tabs and load again.', true);
+  }
+  loading = false; refresh();
+};
+
+// ---------- chorus ----------
+function drawChorus(active = -1){
+  const ul = $('chorus'); ul.textContent = '';
+  chorus.forEach((k, i) => {
+    const li = document.createElement('li'); li.style.setProperty('--c', P[k].color);
+    if (i === active) li.className = 'speaking';
+    const d = document.createElement('span'); d.className = 'dot';
+    const t = document.createElement('span'); t.textContent = P[k].name;
+    li.append(d, t); ul.append(li);
+  });
+}
+function drawLibrary(){
+  const lib = $('library'); lib.textContent = '';
+  for (const c of COLLECTIONS) {
+    const sec = document.createElement('div'); sec.className = 'coll';
+    const h = document.createElement('h3'); h.textContent = c.name;
+    const row = document.createElement('div'); row.className = 'picks';
+    for (const k of c.keys) {
+      const at = chorus.indexOf(k);
+      const b = document.createElement('button');
+      b.className = 'pick'; b.type = 'button'; b.style.setProperty('--c', P[k].color);
+      b.setAttribute('aria-pressed', at >= 0 ? 'true' : 'false'); b.title = P[k].note;
+      const ord = document.createElement('span'); ord.className = 'ord'; ord.textContent = at >= 0 ? String(at + 1) : '';
+      const nm = document.createElement('span'); nm.textContent = P[k].name;
+      b.append(ord, nm);
+      b.onclick = () => toggle(k);
+      row.append(b);
+    }
+    sec.append(h, row); lib.append(sec);
+  }
+  refresh();
+}
+function toggle(k){
+  const at = chorus.indexOf(k);
+  if (at >= 0) {
+    if (chorus.length <= MIN_VOICES) { say('The oracle needs at least two voices.', true); return; }
+    chorus.splice(at, 1);
+  } else {
+    if (chorus.length >= MAX_VOICES) { say('Seven voices is the limit. Remove one first.', true); return; }
+    chorus.push(k);
+  }
+  say('');
+  store.set(K.chorus, chorus); drawChorus(); drawLibrary();
+}
+$('reset').onclick = () => { chorus = [...DEFAULT_CHORUS]; store.set(K.chorus, chorus); drawChorus(); drawLibrary(); };
+$('max').value = String(store.get(K.max, 18)); if (!$('max').value) $('max').value = '18';
+$('max').onchange = () => store.set(K.max, parseInt($('max').value, 10));
+$('speak').checked = !!store.get(K.speak, false);
+$('speak').onchange = () => store.set(K.speak, $('speak').checked);
+
+// ---------- rendering ----------
+function say(t, err){ const s = $('status'); s.textContent = t || ''; s.className = 'status' + (err ? ' err' : ''); }
+function wordSpan(w, isNew){
+  const s = document.createElement('span'); s.className = 'w' + (isNew ? ' new' : '');
+  s.style.setProperty('--c', P[w.k].color); s.title = P[w.k].name; s.textContent = w.t; return s;
+}
+function drawWords(el, words, animateLast){
+  el.textContent = '';
+  words.forEach((w, i) => { if (i) el.append(' '); el.append(wordSpan(w, animateLast && i === words.length - 1)); });
+}
+function drawPast(){
+  $('past').hidden = past.length === 0;
+  const list = $('pastList'); list.textContent = '';
+  for (const r of past) {
+    const a = document.createElement('article');
+    const q = document.createElement('p'); q.className = 'q'; q.textContent = r.q;
+    const p = document.createElement('p'); p.className = 'pa'; drawWords(p, r.words, false);
+    a.append(q, p); list.append(a);
+  }
+}
+
+// ---------- the game ----------
+function messages(k, q, words, max){
+  const left = max - words.length, sofar = words.map(w => w.t).join(' ');
+  let hint = `Aim for a complete sentence of about 8 to ${max} words in total.`;
+  if (left === 1) hint = 'This is the LAST word allowed. Choose a word that finishes the sentence.';
+  else if (left <= 4) hint = `Only ${left} words remain. Steer the sentence to its end.`;
+  return [
+    { role:'system', content:
+      `You are ${P[k].name}, playing a word-at-a-time game. Your character: ${P[k].note}.\n` +
+      `A group answers a question as one oracle. Each player adds exactly ONE word to the sentence. ` +
+      `You reply with ONE word only: the next word, the one your character would pick, keeping the sentence grammatical. ` +
+      `Never repeat the sentence. Never explain. No quotation marks. ` +
+      `If your word ends the sentence, put a full stop after it. If the sentence is already finished, reply with just a full stop.` },
+    { role:'user', content:
+      `Question: ${q}\nSentence so far: ${sofar || '(empty: you say the first word)'}\n${hint}\nNext word:` },
+  ];
+}
+function parse(text, words){
+  let t = (text || '').trim();
+  const sofar = words.map(w => w.t).join(' ');
+  if (sofar && t.toLowerCase().startsWith(sofar.toLowerCase())) t = t.slice(sofar.length).trim();   // model echoed the sentence
+  t = t.replace(/^(next word|word|answer)\s*:\s*/i, '');
+  t = (t.split(/\s+/)[0] || '').replace(/^["'“”‘’*_`(\[]+/, '').replace(/["'“”‘’*_`)\]]+$/, '');
+  return t.slice(0, 40);
+}
+async function oneWord(k, q, words, max, hot){
+  const r = await engine.chat.completions.create({
+    messages: messages(k, q, words, max),
+    max_tokens: 8, temperature: hot ? 1.1 : 0.85, top_p: 0.92, stop: ['\n'],
+  });
+  return parse(r.choices?.[0]?.message?.content, words);
+}
+const closes = t => /[.!?]$/.test(t);
+const bare = t => !t || /^[.!?…,;:]+$/.test(t);
+
+async function ask(){
+  const q = $('q').value.trim();
+  if (running || !loadedModel) return;
+  if (!q) { say('Type a question first.', true); $('q').focus(); return; }
+  const max = parseInt($('max').value, 10) || 18, voices = [...chorus];
+  running = true; halt = false; refresh();
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  $('empty').hidden = true; $('shownQ').hidden = false; $('shownQ').textContent = q;
+  $('answer').hidden = false; $('answer').textContent = '';
+  const words = []; let turn = 0, blanks = 0, done = false, note = '';
+  try {
+    while (!done && !halt && words.length < max) {
+      const i = turn % voices.length, k = voices[i]; turn++;
+      drawChorus(i); say(P[k].name + ' is choosing a word…');
+      let t = await oneWord(k, q, words, max, false);
+      const prev = words.length ? words[words.length - 1].t.replace(/[.,;:!?]+$/, '').toLowerCase() : '';
+      if (!bare(t) && prev && t.replace(/[.,;:!?]+$/, '').toLowerCase() === prev) t = await oneWord(k, q, words, max, true);  // stutter: one retry
+      if (halt) break;
+      if (bare(t)) {
+        if (words.length >= MIN_WORDS) { closeSentence(words); done = true; }
+        else if (++blanks > voices.length * 2) { note = 'The chorus had nothing to say. Reword the question, or load a larger model.'; break; }
+        continue;
+      }
+      if (closes(t) && words.length + 1 < MIN_WORDS) t = t.replace(/[.!?]+$/, '');   // too early to stop
+      words.push({ t, k });
+      if (closes(t)) done = true;
+      else if (words.length >= max) { closeSentence(words); done = true; }
+      drawWords($('answer'), words, true);
+    }
+  } catch (e) {
+    note = 'The oracle lost its voice mid-sentence: ' + (e && e.message ? e.message : e) + ' Reload the model and ask again.';
+  }
+  if (halt && !note) note = 'Stopped.';
+  drawWords($('answer'), words, false);
+  running = false; drawChorus(); refresh();
+  drawPast();                                   // shows everything before this answer
+  if (words.length) { past.unshift({ q, words: words.map(w => ({ ...w })) }); if (past.length > 20) past.pop(); }
+  else { $('answer').hidden = true; $('empty').hidden = false; }
+  say(note || 'The oracle has spoken. Hover a word to see who said it.', !!note && note !== 'Stopped.');
+  if (done && $('speak').checked && window.speechSynthesis) {
+    speechSynthesis.speak(new SpeechSynthesisUtterance(words.map(w => w.t).join(' ')));
+  }
+}
+function closeSentence(words){
+  const last = words[words.length - 1];
+  if (last && !closes(last.t)) last.t = last.t.replace(/[,;:]+$/, '') + '.';
+}
+
+$('go').onclick = ask;
+$('q').onkeydown = e => { if (e.key === 'Enter') ask(); };
+$('stop').onclick = () => { halt = true; try { engine.interruptGenerate(); } catch {} say('Stopping…'); };
+
+drawChorus(); drawLibrary(); refresh();
+if (!navigator.gpu) engineMsg('This browser has no WebGPU. Use Chrome 113+, Edge 113+ or Safari 18+.', true);
+</script>
+</body>
+</html>

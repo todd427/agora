@@ -16,13 +16,19 @@ Runs entirely on-device via [WebLLM](https://github.com/mlc-ai/web-llm) and WebG
 - Saved setups (localStorage)
 - Reply length control
 
+## The Delphic Oracle
+
+A second page at `/oracle/` ([agora.irish/oracle](https://agora.irish/oracle/)) plays the improv game of the same name: a chorus of two to seven personas answers a question as one voice, each adding a single word in turn. One generation per word; each voice sees only the question and the sentence so far.
+
+It is its own single file, `oracle/index.html`, on the same stack and the same origin, so a model already downloaded for the debates loads from cache. It carries its own copy of the persona roster with one-line character notes.
+
 ## Requirements
 
 WebGPU-capable browser: Chrome 113+, Edge 113+, Safari 18+.
 
 ## Deployment
 
-Single HTML file — no build step. Deploy `index.html` to any static host.
+No build step. Deploy `index.html` and the `oracle/` directory to any static host.
 
 Cloudflare Pages: connect repo, set build command to *none*, output directory to `/` (or repo root).
 

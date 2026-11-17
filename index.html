@@ -184,7 +184,9 @@
     select {
       flex: 1; background: var(--surface); border: 1px solid var(--border-light); color: var(--text);
       font-family: 'Crimson Pro', serif; font-size: 1rem;
-      padding: 0.5rem 0.7rem; border-radius: 4px; cursor: pointer; appearance: none;
+      padding: 0.5rem 2rem 0.5rem 0.7rem; border-radius: 4px; cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 0.7rem center; background-size: 12px 8px;
     }
     select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
 
@@ -698,15 +700,17 @@
 // Themes · Compact Persona Picker · Reply Length · Multi-Voice
 // ═══════════════════════════════════════════════════════════
 
-import * as webllm from "https://esm.run/@mlc-ai/web-llm@0.2.79";
+import * as webllm from "https://esm.run/@mlc-ai/web-llm@0.2.89";
 
-// Curated model list — 5 models across three tiers (q4f32_1 for broad GPU compat)
+// Curated model list — 6 models across tiers (q4f32_1 for broad GPU compat)
+// Reasoning-by-default models (Qwen3/3.5, DeepSeek-R1) are excluded: no <think> handling in the UI.
 const MODELS = [
-  { id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC',    label: 'Llama 3.2 1B',  size: '~1 GB',  note: 'Fastest' },
-  { id: 'Llama-3.2-3B-Instruct-q4f32_1-MLC',     label: 'Llama 3.2 3B',  size: '~2 GB',  note: 'Best small' },
-  { id: 'Phi-3.5-mini-instruct-q4f32_1-MLC',      label: 'Phi 3.5 Mini',  size: '~4 GB',  note: 'Good' },
-  { id: 'Llama-3.1-8B-Instruct-q4f32_1-MLC',      label: 'Llama 3.1 8B',  size: '~5 GB',  note: 'Better' },
-  { id: 'Hermes-3-Llama-3.1-8B-q4f32_1-MLC',      label: 'Hermes 3 8B',   size: '~5 GB',  note: 'Best for personas', default: true },
+  { id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC',     label: 'Llama 3.2 1B',   size: '~1 GB',  note: 'Fastest', default: true },
+  { id: 'Llama-3.2-3B-Instruct-q4f32_1-MLC',     label: 'Llama 3.2 3B',   size: '~2 GB',  note: 'Best small' },
+  { id: 'gemma-4-E2B-it-q4f32_1-MLC',            label: 'Gemma 4 E2B',    size: '~4 GB',  note: 'Newest' },
+  { id: 'Phi-4-mini-instruct-q4f32_1-MLC',       label: 'Phi 4 Mini',     size: '~4 GB',  note: 'Good' },
+  { id: 'Llama-3.1-8B-Instruct-q4f32_1-MLC',     label: 'Llama 3.1 8B',   size: '~6 GB',  note: 'Better' },
+  { id: 'Hermes-3-Llama-3.1-8B-q4f32_1-MLC',     label: 'Hermes 3 8B',    size: '~6 GB',  note: 'Best for personas' },
 ];
 
 function populateModelSelect() {

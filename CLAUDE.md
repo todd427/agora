@@ -37,5 +37,5 @@ The setup sections use CSS `grid-template-rows: 0fr/1fr` transitions for smooth 
 
 ## External Dependencies (CDN)
 
-- `@mlc-ai/web-llm@0.2.79` via esm.run
+- `@mlc-ai/web-llm@0.2.89` via esm.run
 - Google Fonts: Cinzel, Crimson Pro, JetBrains Mono
